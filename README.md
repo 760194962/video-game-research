@@ -14,6 +14,7 @@ Notes and tools for video game save / data format research.
 | [`ninjagaidenblack-save-manager/`](ninjagaidenblack-save-manager/) | Xbox | Ninja Gaiden Black 存档管理器与存档格式研究 | Ninja Gaiden Black save manager (slot, chapter, play time, difficulty) and save format notes |
 | [`silenthill4-xbox-save-research/`](silenthill4-xbox-save-research/) | Xbox | Silent Hill 4: The Room 存档系统逆向与工具 | Reverse engineering of the Silent Hill 4: The Room save system, plus a Python tool |
 | [`hakomasu-research/`](hakomasu-research/) | Xbox 360 | THE IDOLM@STER 存档格式与游戏逻辑研究 | THE IDOLM@STER save format and game logic research (accessories, achievements, auditions) |
+| [`spyfiction-ps2-save-research/`](spyfiction-ps2-save-research/) | PS2 | Spy Fiction 存档结构、解锁条件、全开与日版→美版转换工具 | Spy Fiction save layout, unlock logic, unlock and JP→US conversion tool |
 | [`ps2-memcard-manager/`](ps2-memcard-manager/) | PS2 / PCSX2 | PCSX2 文件夹卡 / 记忆卡镜像浏览与存档导入导出 | Browse PCSX2 folder cards and memory card images; copy, import and export saves |
 | [`ps3-userid-counter-reset/`](ps3-userid-counter-reset/) | PS3 | `lastCreatedUserId` 用户 ID 计数器原理与重置工具 | How the PS3 `lastCreatedUserId` counter works and a tool to reset it |
 
