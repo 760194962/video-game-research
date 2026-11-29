@@ -1,14 +1,14 @@
-# エスプレイドΨ / ESP Ra.De. Ψ（Switch）存档与解锁研究
+# エスプレイドΨ / ESP Ra.De. Ψ（Switch / PS4）存档与解锁研究
 
 | 项目 | 值 |
 |---|---|
-| 平台 | Nintendo Switch（M2 ShotTriggers） |
+| 平台 | Nintendo Switch（M2 ShotTriggers）；PS4 版 CUSA15155 的 PC recomp 存档格式相同（见第 1 节） |
 | Title ID | `0100F9600E746000`（更新 `0100F9600E746800`） |
 | 研究所用版本 | Base v0 + Update v327680 |
 | 引擎 | M2 自研引擎，游戏逻辑为 Squirrel 脚本（RomFS `102/script`、`system/script`），配置/结构为 PSB |
 
 > 结论全部来自游戏自带脚本和结构定义，并用真实存档上的已知值核对过。
-> 「实机确认」= 已在 Switch 上恢复存档后实际看到效果；其余为按脚本推导、尚未单独在实机上逐项确认。
+> 「实机确认」= 已在 Switch 上恢复存档后实际看到效果；PS4 版 PC recomp 上也做过初步测试；其余为按脚本推导、尚未单独在实机上逐项确认。
 
 ---
 
@@ -25,6 +25,28 @@
 - data_008 **没有校验和**，直接改即可。
 - 全新存档里 013～022 全部是 0 填充，文件本身存在。
 - **删除 save state**：把 `data_013`～`data_017` 换成同样大小、全 0 的文件（或直接从初始存档拷这 5 个文件）。不要真的删掉文件，初始存档里这些文件也是存在的。回放同理（`data_018`～`data_022`）。
+
+### PS4 版（CUSA15155）在 PC recomp 上的存档
+
+PS4 版跑在 PC 的 recomp 上时，存档格式和 Switch 版相同，`esprade_unlock.py` 可以直接用（**PC 上已测试**）。
+
+- 路径：`profiles/1000/CUSA15155/savedata/<槽位>/SAVEDATA.BIN`，每个存档槽一个文件夹。
+- 文件夹名对应 Switch 的文件编号：
+
+| 文件夹 | 对应 Switch 文件 | 说明 |
+|---|---|---|
+| `0008-0000` | `data_008_0000.bin` | 系统数据，同为 214,016 字节，版本 0x00010015，各字段偏移一致 |
+| `0013-0000` ～ `0017-0004` | `data_013` ～ `data_017` | 即时存档，每个约 9.4 MB，比 Switch 版大 |
+| `0018-0000` ～ `0022-0004` | `data_018` ～ `data_022` | 回放，大小与 Switch 版相同 |
+
+- `SAVEDATA.BIN` 是明文，recomp 已经去掉了 PS4 的存档加密层，不需要密钥。
+- 只改 `SAVEDATA.BIN`，`sce_sys` 里的文件不用动。
+- **先完全关掉游戏再改。** 目录里有 `.kt-lock-*` 锁文件和 `.kt-transactions` 事务目录，游戏运行时会占用、写回这些文件，开着游戏改可能被覆盖。
+
+```sh
+python3 esprade_unlock.py all  0008-0000/SAVEDATA.BIN 0008-0000/SAVEDATA.BIN.new
+# 关掉游戏后，用 .new 替换 SAVEDATA.BIN
+```
 
 ## 2. 脚本 / 配置解密（`*.nut.m`、`*.psb.m`）
 

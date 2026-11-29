@@ -7,7 +7,7 @@ Notes and tools for video game save / data format research.
 
 | 目录 Directory | 平台 Platform | 内容 | Description |
 |---|---|---|---|
-| [`esprade-psi/`](esprade-psi/) | Switch | エスプレイドΨ 存档结构、解锁要素、解锁工具 | ESP Ra.De. Psi save layout, unlockables and an unlock tool |
+| [`esprade-psi/`](esprade-psi/) | Switch / PS4 | エスプレイドΨ 存档结构、解锁要素、解锁工具 | ESP Ra.De. Psi save layout, unlockables and an unlock tool |
 | [`m2-shottriggers/`](m2-shottriggers/) | 通用 Generic | M2 引擎：`mdf` 解密、PSB 读取、存档结构计算 | M2 ShotTriggers engine tools: `mdf` decryption, PSB reader, save struct layout |
 | [`doa2u-save-transfer/`](doa2u-save-transfer/) | Xbox | Dead or Alive Ultimate 档案存档 `ups.dat` 跨主机迁移 | Move Dead or Alive Ultimate profile saves (`ups.dat`) between consoles / xemu / Xbox 360 |
 | [`fatalframe1-save-converter/`](fatalframe1-save-converter/) | Xbox | 零 ~zero~ / Fatal Frame 日版 ⇄ 美版存档互转 | Convert Fatal Frame saves between the Japanese and US versions |
