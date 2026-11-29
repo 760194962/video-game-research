@@ -1,10 +1,36 @@
 # video-game-research
 
 游戏存档 / 数据格式研究笔记与工具。
+Notes and tools for video game save / data format research.
 
-| 目录 | 内容 |
-|---|---|
-| [`esprade-psi/`](esprade-psi/) | エスプレイドΨ（Switch）存档结构、解锁要素、解锁工具 |
-| [`m2-shottriggers/`](m2-shottriggers/) | M2 引擎通用：`mdf` 解密、PSB 读取、存档结构计算 |
+## 存档研究 / 转换 · Save research & conversion
+
+| 目录 Directory | 平台 Platform | 内容 | Description |
+|---|---|---|---|
+| [`esprade-psi/`](esprade-psi/) | Switch | エスプレイドΨ 存档结构、解锁要素、解锁工具 | ESP Ra.De. Psi save layout, unlockables and an unlock tool |
+| [`m2-shottriggers/`](m2-shottriggers/) | 通用 Generic | M2 引擎：`mdf` 解密、PSB 读取、存档结构计算 | M2 ShotTriggers engine tools: `mdf` decryption, PSB reader, save struct layout |
+| [`doa2u-save-transfer/`](doa2u-save-transfer/) | Xbox | Dead or Alive Ultimate 档案存档 `ups.dat` 跨主机迁移 | Move Dead or Alive Ultimate profile saves (`ups.dat`) between consoles / xemu / Xbox 360 |
+| [`fatalframe1-save-converter/`](fatalframe1-save-converter/) | Xbox | 零 ~zero~ / Fatal Frame 日版 ⇄ 美版存档互转 | Convert Fatal Frame saves between the Japanese and US versions |
+| [`ninjagaidenblack-save-manager/`](ninjagaidenblack-save-manager/) | Xbox | Ninja Gaiden Black 存档管理器与存档格式研究 | Ninja Gaiden Black save manager (slot, chapter, play time, difficulty) and save format notes |
+| [`silenthill4-xbox-save-research/`](silenthill4-xbox-save-research/) | Xbox | Silent Hill 4: The Room 存档系统逆向与工具 | Reverse engineering of the Silent Hill 4: The Room save system, plus a Python tool |
+| [`hakomasu-research/`](hakomasu-research/) | Xbox 360 | THE IDOLM@STER 存档格式与游戏逻辑研究 | THE IDOLM@STER save format and game logic research (accessories, achievements, auditions) |
+| [`ps2-memcard-manager/`](ps2-memcard-manager/) | PS2 / PCSX2 | PCSX2 文件夹卡 / 记忆卡镜像浏览与存档导入导出 | Browse PCSX2 folder cards and memory card images; copy, import and export saves |
+| [`ps3-userid-counter-reset/`](ps3-userid-counter-reset/) | PS3 | `lastCreatedUserId` 用户 ID 计数器原理与重置工具 | How the PS3 `lastCreatedUserId` counter works and a tool to reset it |
+
+## 补丁 / 逆向研究 · Patches & reverse engineering
+
+| 目录 Directory | 平台 Platform | 内容 | Description |
+|---|---|---|---|
+| [`ninja-gaiden-black-patch-research/`](ninja-gaiden-black-patch-research/) | Xbox | Ninja Gaiden Black `default.xbe` 补丁整理（镜头、R3、HDDKey） | Ninja Gaiden Black `default.xbe` patch notes: camera, R3 default, camera speed, HDDKey check |
+| [`fl-freekick-camera-fix/`](fl-freekick-camera-fix/) | PC | SP Football Life 2026 / 2027 任意球镜头修复 | Free-kick camera fix for SP Football Life 2026 / 2027 (PES2021-based) |
+
+## 其他（独立仓库）· Other (separate repositories)
+
+- **WHITE ALBUM2 粤文化补丁** · WHITE ALBUM2 Cantonese patches: [PC (EXTENDED EDITION)](https://github.com/760194962/WA2EE-Cantonese-Patch) · [PS3](https://github.com/760194962/WA2-PS3-Cantonese-Patch)
+- **学校であった怖い話 / 晦-つきこもり 存档互转**（Switch ⇄ SFC `.srm`）· Gakkowa / Tsukikomori save converter between Switch and SFC emulator `.srm` (web app): <https://760194962.github.io/Gakkowa-Tsukikomori-Save-Converter/>
+
+各子目录由原独立仓库合并而来，保留了完整提交历史（`git log -- <目录>` 可查）。原仓库的 Releases（编译好的 exe / 补丁包）仍在各自原仓库中。
+Each directory was merged from its original standalone repository with full commit history (`git log -- <dir>`). Releases (prebuilt exe / patch packages) remain on the original repositories.
 
 本仓库不包含任何游戏本体文件、解包出的游戏数据或密钥；需要自行从自己的主机导出。
+This repository contains no game files, extracted game data or keys; dump them from your own console.
