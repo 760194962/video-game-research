@@ -1,0 +1,10 @@
+# keep game data, extracted data and saves out of the repository
+*.json
+*.gci
+*.gcs
+*.sav
+*.iso
+*.gcm
+*.rvz
+*.dol
+__pycache__/
