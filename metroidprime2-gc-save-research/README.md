@@ -7,7 +7,7 @@
 | 存档槽头里的数据哈希 | `44BFC715` | `E156FDAF` |
 
 > 结论来自两版主程序（`main.dol`）的反汇编，以及两张光盘里的 SAVW / MLVL / HINT 资源；用一份美版存档和一份日版存档逐字段核对过，两份存档按本文模型解析后长度全部吻合。
-> **转换后的存档尚未在 Dolphin 或实机上读档测试。**
+> 美版→日版转换后的存档已在 Dolphin 和 mp2-nx 上做过初步测试，读档正常（**模拟器初步确认**，未在实机上测试）。
 
 [English below](#english)
 
@@ -138,10 +138,11 @@ python3 mp2_save.py logbook 存档.gci 输出.gci --data G2ME.json
 
 - 按本文模型解析一份美版、一份日版存档，每个块、每个世界的位数都和数据预测完全一致。
 - 工具输出的转换后存档能按日版模型完整解析，CRC 正确；道具、游戏时间、地图探索和原存档一致。
+- 转换后的存档在 Dolphin 和 mp2-nx 上初步测试，读档正常。
 
 ### 尚未确认
 
-- 转换后的存档没有在 Dolphin 或实机上读档测试过。
+- 没有在实机上测试；模拟器上只做了初步测试，没有逐个检查日版独有继电器 / 图层所在房间的状态。
 - 扫描表第 2 位、槽头 0x0C 的 u32、`PREV` 块各字段、世界数据开头两个 u32 的含义都没有逐一查明（转换时原样复制）。
 - 日版独有继电器 / 图层的取值是推断，不是从代码证明的。
 - 槽头 0x08 的值与 SAVW 哈希函数的对应关系没有逐步验证（见第 3 节）。
@@ -154,7 +155,7 @@ python3 mp2_save.py logbook 存档.gci 输出.gci --data G2ME.json
 ## English
 
 Save format notes and tools for **Metroid Prime 2: Echoes** (GameCube), US `G2ME01` and Japan `G2MJ01`.
-**Converted saves have not yet been tested in Dolphin or on hardware.**
+US→JP converted saves have been given an initial test in Dolphin and mp2-nx and load fine (not tested on hardware).
 
 **Layout.** The `.gci` holds a 0x40 header, the banner/icon/comment block (0x40–0x203F), then two 0x2000-byte copies of the save data (0x2040, 0x4040). Each copy is laid out as follows:
 - **0x00:** `~CRC32` of bytes 0x04–0x1FFF.
@@ -197,7 +198,7 @@ Each world's data, in order:
 - `mp2_save.py info | us2jp | logbook`: inspects a save, converts US → JP, or marks every logbook scan as scanned. `us2jp` needs any JP save as a template for its header, banner and data hash. Objects are matched by ID, hints by name, layers by area + name. JP-only relays are set to 1, JP-only layers get the game default, JP-only scans start unscanned.
 
 **Not verified:**
-- No in-emulator or hardware test of a converted save yet.
+- Only an initial emulator test (Dolphin, mp2-nx); no hardware test, and the rooms with JP-only relays/layers were not checked individually.
 - Meaning of the second scan bit, slot +0x0C, the `PREV` fields and the two u32 at the start of each world record.
 - The values chosen for JP-only relays are an inference, not proven from code.
 - JP → US and PAL are not implemented.
