@@ -1,4 +1,4 @@
-# To Heart（PC）主程序研究：光盘检测、存档、256 色提示、画面尺寸
+# To Heart（PC）主程序研究：版本差异、光盘检测、CD 音乐循环、存档、256 色提示、画面尺寸
 
 | 项目 | 1997 版 | 2003 版 |
 |---|---|---|
@@ -7,6 +7,23 @@
 | 光盘音乐 | CD-DA 第 2～35 轨 | 同左 |
 
 下文地址均为 VA（ImageBase `0x400000`），括号内为文件偏移。
+
+## 0. 两版主程序的差异概览
+
+| 项目 | 1997 版 | 2003 版 |
+|---|---|---|
+| 编译器 | MSVC 4.2（链接器 4.20，时间戳 1997-05-11） | MSVC 6（链接器 6.0，时间戳 2003-05） |
+| 防多开 | `EnumWindows` 按窗口标题判断，找到后 `SetForegroundWindow` 再退出 | `CreateMutexA` / `OpenMutexA` |
+| 256 色 | 每次启动都询问是否切换（`ChangeDisplaySettings` + `ExitWindowsEx`），见第 4 节 | 说明一次，结果记在注册表 `Info256mode` |
+| 字库 | 首次启动用 `MKFONT.EXE` 生成 `LVNS3_0x.KNJ` | 程序内用 `GetGlyphOutlineA` 生成（「漢字変換中」），注册表 `MkKnj1st` 记录 |
+| CD 音量 | `auxGetVolume` / `auxSetVolume` | `mixer*` 系列 |
+| 设置保存 | 无注册表 | `HKCU\SoftWare\Leaf\ToHeart`，见第 6 节（新增 `ScreenPosX/Y` 等） |
+| 帮助 | `LVNS3HLP.HLP`，菜单里有「ｷｰﾜｰﾄﾞ」「ﾍﾙﾌﾟの使い方」 | 删除 |
+| 画面尺寸菜单 | 7 档 | 只剩 Full Screen / Window，见第 5 节 |
+
+以上都从两个 exe 的导入表和代码核对过。另一轮研究还给出了下面几条，这里没有复核：素材包 `LVNS3DAT.PAK`（584 个文件）、默认存档和 `MKFONT.EXE` 两版逐字节相同；34 条 CD 音轨内容相同；2003 版删去了 `STAFF/` 开发人员后记。
+
+另外，初音のないしょ!! 的官方修正补丁 `hatsune1_3` 里附带一个 To Heart 主程序 `LVNS3.exe`（207,872 字节，时间戳 1997-12-01）。据另一轮研究，它是 v1.03 → v1.04 的更新，比这里用的 1997 版 `LVNS3.EXE`（206,336 字节，1997-05-11）新。本文的地址都以 1997-05 那一版为准。
 
 ## 1. 光盘检测与免光盘补丁
 
@@ -37,6 +54,31 @@
 - exe 的改法：导入表里的 `WINMM.dll` 改成 `_INMM.dll`，**导入的函数名首字母也改成 `_`**（`mciSendCommandA` → `_ciSendCommandA`、`waveOutWrite` → `_aveOutWrite`、`auxGetVolume` → `_uxGetVolume`）。`_inmm.dll` 导出的就是这种名字。
 - `_inmm.ini` 用标准格式：每行写一个音乐文件的完整路径，**第 1 行对应第 2 轨**（_inmm 默认第 1 轨是数据轨）。如果要从第 1 轨开始写，ini 开头要加一行 `[Tracks]`。
 - **只能用 CBR 的 mp3。** 用 VBR mp3（带 Xing 头）时，_inmm 2.38 读到的时长和播放位置不对，曲子放一段就停。改用 CBR 320kbps（带 Info 头）后正常。这个问题在初音のないしょ!! 上实际遇到过，见 [`hatsune.md`](hatsune.md)。
+
+## 2.5 CD 音乐循环时提前 2 秒 37 帧结束
+
+两版 `LVNS3.EXE` 的 CD 音乐播放函数（1997 版在 `0x40137F` 附近，2003 版在 `0x419140` 附近）流程如下：
+
+1. 用 `MCI_STATUS`（`MCI_STATUS_LENGTH` + `MCI_TRACK`）取得该轨长度（MSF）。
+2. **如果是循环播放**，把终点设成「轨长 − 0:02:37」（2 秒 37 帧，共 187 帧，约 2.49 秒）。分、秒、帧带借位逐项相减。
+3. 用 `MCI_PLAY`（`MCI_FROM | MCI_TO | MCI_NOTIFY`）播放，收到结束通知后从头再放。
+
+只放一次的曲子不减。
+
+对实体光盘来说，MCI 报告的轨长是「本轨 INDEX 01 → 下一轨 INDEX 01」，包含下一轨约 2 秒的 pregap 静音。减掉 187 帧，大致等于跳过这段静音、让循环接得紧凑一些。
+
+**对 `_inmm` 的影响：** `_inmm` 报告的轨长就是音乐文件本身的长度，所以文件结尾必须留够静音：
+
+| 切轨方式 | 循环时被切掉的部分 |
+|---|---|
+| 切到下一轨 INDEX 00（不含 pregap），这是常见的抓轨方式 | 正文最后约 2.49 秒，淡出没放完就被掐断 |
+| 切到下一轨 INDEX 01（含 pregap，和实体光盘相同） | 正文最后约 0.5 秒（187 − 149 帧）；实体光盘上也一样 |
+| 最后一轨（后面直接是 lead-out，没有 pregap） | 正文最后约 2.49 秒 |
+| **每轨结尾补约 2.5 秒静音** | 不会切到正文 |
+
+另一轮研究对 To Heart 用的是最后一种做法：保留 pregap 并补足约 2.5 秒的尾部静音（Track 35 同理），ffmpeg 导出时加 `-write_xing 0 -id3v2_version 0`。据同一轮研究，WHITE ALBUM（1998，`WhiteAlb.exe`）会直接播到下一轨开头，**没有**这段减法（这里未复核）。
+
+初音のないしょ!! 的 `VNHAT.EXE` 用的是同一套引擎，也有一模一样的减法（`0x41E64D` 起），见 [`hatsune.md`](hatsune.md)。
 
 ## 3. 存档（`LVNS3_xx.SAV`）
 
