@@ -19,6 +19,5 @@ Leaf / AQUAPLUS 早期 Windows 作品的数据格式、版本差异、免光盘�
 - **To Heart 1997 版 `image.cue`**：数据轨（`MODE1/2048`）实际是 20,080 个扇区，cue 里错算成 19,930。有些挂载工具会因此截掉 `STAFF/` 和 `LVNS3SCN.PAK` 的结尾。
 - **To Heart 2003 版 `TOHEART.cue`**：Track 03～35 缺少 `INDEX 00`，`INDEX 01` 整体晚了 2 秒。前移 `-00:02:00` 并补回 `INDEX 00` 后，与 1997 版的音轨扇区完全对齐。
 - **WHITE ALBUM（1998）在 64 位系统上安装**：原版安装程序是 16 位的 InstallShield 3，跑不起来。可以直接从 `_SETUP.1`（PKWARE DCL 压缩）解出全部 27 个文件，再写入 `HKCU\Software\Leaf\WhiteAlbum\InstallDir`，就能运行。
-- **痕（1996）`MAX2DATA.PAK` / `KNJ_ALL.KNJ`**：字模为 24×24、1 bit，按 3 条 8×24 的纵向条带排列（字节序号 = `(x >> 3) * 24 + y`），索引从 1 开始。
 
 本目录不包含游戏文件、解包出的剧本文本或密钥。
