@@ -107,10 +107,10 @@ python3 ketsui_save.py unlock Save.dat out.dat --reset-stats   # 全解锁，统
 
 ## 4. 全解锁初始存档
 
-[`saves/unlocked-fresh/465607D1/`](saves/unlocked-fresh/465607D1/)：用程序内置的初始数据制作，FREE PLAY、CONFIG EX 7 项、两个模式的选关全开，设置和排行榜为默认，所有计数和游玩时间为 0。校验和正确；前面在游戏里确认过的是另一份带统计的解锁存档，**这一份还没有进游戏确认过**。
+[`saves/unlocked-fresh/Save.dat`](saves/unlocked-fresh/Save.dat)：用程序内置的初始数据制作，FREE PLAY、CONFIG EX 7 项、两个模式的选关全开，设置和排行榜为默认，所有计数和游玩时间为 0。校验和正确；前面在游戏里确认过的是另一份带统计的解锁存档，**这一份还没有进游戏确认过**。
 
-- Xenia Canary：完全关掉游戏，把整个 `465607D1` 文件夹放进 `content/<XUID>/`。已有存档的话先备份，会被覆盖。
-- 其他平台：只需要里面 2,048 字节的 `Save.dat`。
+1. 先让游戏自己存一次档（完整 Game Over 一次），然后完全关掉游戏。
+2. 备份原来的 `Save.dat`，再用这份覆盖。原有的成绩和统计会归零，想保留就用工具的 `unlock`。
 
 和成就的关系：成就存在 profile 里，换存档不会解除也不会清掉任何成就。累计计数从 0 开始，没有越过任何门槛，之后都能正常拿到。
 
