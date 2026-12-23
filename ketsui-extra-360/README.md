@@ -7,7 +7,7 @@
 | 存档 | `Save.dat/Save.dat`，2,048 字节，大端，**有两个校验和** |
 
 > 结论来自 `default.xex` 的反编译，并用真实存档核对过（校验和一致，各项チップ之和等于总数）。
-> 改过的存档只在 Xenia Canary 上做过初步测试；其余为按代码推导，没有在实机上测过。
+> 改过的存档在 Xenia Canary 和 Switch 移植版 ketsuinx 上做过初步测试，ketsuinx 上确认显示 FREE PLAY；其余为按代码推导，没有在 Xbox 360 实机上测过。
 
 ---
 
