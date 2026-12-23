@@ -7,7 +7,7 @@
 | 存档 | `Save.dat/Save.dat`，2,048 字节，大端，**有两个校验和** |
 
 > 结论来自 `default.xex` 的反编译，并用真实存档核对过（校验和一致，各项チップ之和等于总数）。
-> 改过的存档在 Xenia Canary 和 Switch 移植版 ketsuinx 上做过初步测试，ketsuinx 上确认显示 FREE PLAY；其余为按代码推导，没有在 Xbox 360 实机上测过。
+> 改过的存档在 Xenia Canary 和 Switch 移植版 ketsuinx 上做过初步测试，ketsuinx 上确认 FREE PLAY 和 CONFIG EX 7 项全开（选关未单独确认）；其余为按代码推导，没有在 Xbox 360 实机上测过。
 
 ---
 
@@ -28,7 +28,8 @@
 | 50 | 0x200 | CONFIG EX：NO BULLET |
 
 - 菜单认的是**解锁位**，不是次数。次数为 0、解锁位全开也有效，之后正常 Game Over 也不会关掉已有的位。
-- [CAVE-STG](https://cave-stg.com/forum/index.php?topic=880.0) 和 [日文实绩 wiki](https://w.atwiki.jp/xbox360score/pages/961.html) 都写 NO BULLET 是 **45** 次，程序里是 50。差异原因未查明。项目名称和顺序取自 CAVE-STG 的列表，与菜单中各项的取值类型相符。
+- [CAVE-STG](https://cave-stg.com/forum/index.php?topic=880.0) 和 [日文实绩 wiki](https://w.atwiki.jp/xbox360score/pages/961.html) 都写 NO BULLET 是 **45** 次，程序里是 50。差异原因未查明。项目名称和顺序已对照游戏菜单确认。
+- 没解锁的 CONFIG EX 项目仍会列在菜单里，但以 50% 亮度显示、不能选；亮度全部一致就是全开。
 - 选关：到过的面才能选。街机分一周目 / 表二周 / 里二周各 5 面，X 模式 5 面。
 - 图库 194 张，无条件。
 - 没有发现类似大往生 EXTRA 的隐藏全开指令。
