@@ -109,7 +109,16 @@ python3 ddpdoj_save.py dbg    DON.sav out.sav   # 白 / 黑版 5 个名字改成
 - **先完全关掉游戏再改**，否则自动存档会把内存里的旧数据写回来。
 - Xenia Canary 路径：`content/<XUID>/465607D2/00000001/DON_GlobalFile/DON.sav`，文件是裸数据，直接替换即可。
 
-## 5. 附：给 XEX 打 `.xexp` 更新补丁
+## 5. 全解锁初始存档
+
+[`saves/unlocked-fresh/DON.sav`](saves/unlocked-fresh/DON.sav)：设置、排行榜、累计计数、游玩时间全是出厂状态，只有 `0x1010` = 1。数据按第 3 节提到的初始化代码生成，**还没有进游戏确认过**。
+
+1. 先让游戏自己存一次档（生成 `DON_GlobalFile` 和对应的 header），然后完全关掉游戏。
+2. 备份原来的 `DON.sav`，再用这份覆盖。原有的成绩和累计进度会归零，想保留就用工具的 `unlock`。
+
+和成就的关系：成就存在 profile 里，换存档不会解除也不会清掉任何成就；累计类成就（星星、击坠、连击）的进度在 `DON.sav` 里，会从 0 重新累计。
+
+## 6. 附：给 XEX 打 `.xexp` 更新补丁
 
 分析 Ver1.8 要先把更新里的 `.xexp` 合进原版。除了普通 XEX 的解密（见 [`hakomasu-research`](../hakomasu-research/docs/xex-notes.md)），要点是：
 
