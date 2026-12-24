@@ -29,6 +29,13 @@ Notes and tools for video game save / data format research.
 | [`fl-freekick-camera-fix/`](fl-freekick-camera-fix/) | PC | SP Football Life 2026 / 2027 任意球镜头修复 | Free-kick camera fix for SP Football Life 2026 / 2027 (PES2021-based) |
 | [`leaf/`](leaf/) | PC | Leaf 早期作品：To Heart 剧本格式与 1997/2003 版差异、存档加密、免光盘、`_inmm` BGM；初音のないしょ!! | Early Leaf titles: To Heart script format and 1997/2003 differences, save encryption, no-CD and `_inmm` BGM patches; Hatsune no Naisho!! |
 
+## 画面 / 演出研究 · Graphics & visual effects
+
+| 目录 Directory | 平台 Platform | 内容 | Description |
+|---|---|---|---|
+| [`acecombat3-electrosphere-particles/`](acecombat3-electrosphere-particles/) | PS1 | Ace Combat 3 ELECTROSPHERE 任务即时粒子演出的原理、公式与复原 | How the real-time particle scene in Ace Combat 3's ELECTROSPHERE mission works, with formulas and a recreation |
+| [`gits-ps1-title-screen/`](gits-ps1-title-screen/) | PS1 | 攻殻機動隊标题界面：环带背景、遮罩位金属 Logo、PEX 解压 | Ghost in the Shell title screen: ring background, mask-bit metal logo, PEX unpacking |
+
 ## 其他（独立仓库）· Other (separate repositories)
 
 - **WHITE ALBUM2 粤文化补丁** · WHITE ALBUM2 Cantonese patches: [PC (EXTENDED EDITION)](https://github.com/760194962/WA2EE-Cantonese-Patch) · [PS3](https://github.com/760194962/WA2-PS3-Cantonese-Patch)

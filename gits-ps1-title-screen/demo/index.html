@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>圆心里的代码环带</title>
+<meta name="claude:search" content="PS1 风格实时标题画面的交互演示：六条绿色代码环带绕着镜头旋转，可以把镜头从圆心拉到外面看球体，也能逐层开关遮罩和水波金属字。低分辨率像素画面，黑底绿字。">
+<style>
+:root{color-scheme:dark;--bg:#030805;--ink:#e6f2e6;--dim:#94ad97;--line:#1d3a24;--go:#b6f23a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+main{max-width:1160px;margin:auto;padding:20px 16px 56px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:0 0 6px;font-weight:600}
+h2{font-size:23px;line-height:1.3;margin:44px 0 10px;font-weight:600}
+p{margin:0 0 12px;max-width:44em}.dim{color:var(--dim);font-size:14px}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+</style></head><body><main>
+<h1>把镜头放进圆心</h1>
+<p class="dim">六条环带、一张 64×64 的小贴图。拖动画面可以转头，拉动滑杆可以退到外面。</p>
+<style>
+#c{display:block;width:100%;max-height:74vh;object-fit:contain;background:#000;image-rendering:pixelated;margin:14px 0 12px;touch-action:pan-y;cursor:grab}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+button{min-height:44px;padding:0 18px;font:inherit;color:var(--ink);background:#0b2413;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{background:var(--go);color:#0a1604;border-color:var(--go)}
+input[type=range]{width:100%;height:44px;accent-color:var(--go);margin:0}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 28px}
+.ctl span{display:flex;justify-content:space-between;font-size:15px}output{font-variant-numeric:tabular-nums}
+</style>
+<canvas id="c" width="320" height="240" role="img" aria-label="绿色代码环带包围着镜头缓慢旋转，中央是金属质感的标题字"></canvas>
+<div class="row"><button id="fly">从远处飞入</button><button id="play">暂停</button><button id="home">回到圆心</button></div>
+<div class="row" id="lay"></div>
+<div class="ctl">
+<label><span>镜头离圆心<output id="do"></output></span><input id="d" type="range" min="0" max="7567" value="0"></label>
+<label><span>环带转速<output id="so"></output></span><input id="s" type="range" min="0" max="8" step="0.25" value="1"></label>
+<label><span>水波幅度<output id="ao"></output></span><input id="a" type="range" min="0" max="30" step="0.5" value="11.5"></label>
+</div>
+<p class="dim" style="margin-top:12px">试试只留下“环带”，再慢慢拉远镜头：包围你的背景会缩成一颗球。</p>
+
+<h2>背景：六条套在一起的腰带</h2>
+<p>每条环带半径 599，由 32 列、2 行方格拼成，格子里全是同一张小贴图。镜头在圆心时，方格从四面八方包过来；退到远处，它们就合成一颗球。开场的飞入和之后的背景是同一组模型，所以不需要切换画面。</p>
+<style>table{width:100%;max-width:620px;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}th{font-weight:600;color:var(--dim);font-size:14px}.bar{display:block;height:10px;background:var(--go)}td:last-child{width:50%}</style>
+<table><thead><tr><th>环带</th><th>每帧转动</th><th>转速对比</th></tr></thead><tbody id="tb"></tbody></table>
+
+<h2>金属字：先占位，再泼水</h2>
+<style>ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px 28px}ol b{display:block;font-size:18px;margin-bottom:4px}li{border-top:1px solid var(--line);padding-top:12px}</style>
+<ol>
+<li><b>画遮罩</b>字的外面看似没画东西，其实每个像素都被标记为“不许再画”。字的内部则清掉标记。</li>
+<li><b>铺金属网格</b>网格本身不动，只有贴图坐标在动。它们按同心圆水波伸缩：波长约 48 像素，约 40 帧一个周期。</li>
+<li><b>自动裁切</b>硬件跳过有标记的像素，金属就只留在字里。关掉“遮罩”，可以看到整条金属带。</li>
+</ol>
+<p class="dim" style="margin-top:28px">环带的朝向、转速、半径和水波参数来自对实机程序的测量。文字、贴图和标题字为本页自制；环带的明暗为近似。</p>
+</main>
+<script>{
+const $=i=>document.getElementById(i),W=320,H=240,g=$('c').getContext('2d'),im=g.createImageData(W,H),px=new Uint32Array(im.data.buffer),mk=new Uint8Array(W*H);
+const rgb=(r,g,b)=>(255<<24|(b&248)<<16|(g&248)<<8|r&248)>>>0;
+// 每条环带：轴向、每帧角度
+const RG=[[939,3675,-1562,.25],[1925,3531,971,.255],[132,-639,4043,.359],[-1653,3782,0,.351],[-4235,141,-793,.439],[-2462,2330,2420,.442]];
+let sd=7;const rnd=()=>((sd=Math.imul(sd,1103515245)+12345>>>0)>>>16&32767)/32768;
+// 自制代码贴图：亮度 0–7，0 为透明
+const TX=new Uint8Array(4096);
+for(let y=1;y<63;y+=4){if(rnd()<.14)continue;let x=1+4*(rnd()*4|0),e=x+14+(rnd()*44|0);const br=3+(rnd()*4|0);
+ for(;x<Math.min(e,62);x+=4){if(rnd()<.16)continue;const m=1+(rnd()*510|0);for(let i=0;i<9;i++)if(m>>i&1)TX[(y+(i/3|0))*64+x+i%3]=br+(rnd()*2|0)}}
+// 自制金属贴图 256×64
+const MT=new Uint32Array(256*64);for(let y=0;y<64;y++)for(let x=0;x<256;x++){const a=x/256*2*Math.PI,b=y/64*2*Math.PI;
+ let v=.5+.24*Math.sin(3*a+1.5*Math.sin(b)+.6)+.2*Math.sin(7*a+2*Math.sin(b+1))+.13*Math.sin(2*b+5*a)+.09*Math.sin(17*a+b);v=Math.max(0,Math.min(1,v));v=Math.floor(v*11)/11;MT[y*256+x]=rgb(14+92*v,28+100*v,40+118*v)}
+// 自制标题字：1=内部 2=描边
+const LG=new Uint8Array(W*H),LC=new Uint32Array(W*H);{const c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d',{willReadFrequently:true});
+ q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';
+ const put=(t,f,y,lw)=>{q.font=f;q.lineWidth=lw;q.strokeStyle='#f00';q.strokeText(t,160,y,304);q.fillStyle='#0f0';q.fillText(t,160,y,304)};
+ put('环带回廊','900 62px "Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif',62,3);
+ const d=q.getImageData(0,0,W,H).data;for(let i=0;i<W*H;i++){if(d[i*4+3]<110)continue;LG[i]=d[i*4+1]>d[i*4]?1:2;const s=(i/W|0)/95;LC[i]=rgb(150+90*(1-s),230-50*s,120)}}
+const MENU=['环带','遮罩','金属','文字环','菜单'],on=[1,1,1,1,1];let sel=0,ang=0;
+const PT=MENU.map(t=>{const c=document.createElement('canvas');c.width=104;c.height=32;const q=c.getContext('2d',{willReadFrequently:true});q.fillStyle='#fff';q.font='700 24px "Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(t,52,17);const d=q.getImageData(0,0,104,32).data;return Uint8Array.from({length:3328},(_,i)=>d[i*4+3]>120?1:0)});
+function tri(A,B,C,f){const x0=Math.max(0,Math.ceil(Math.min(A[0],B[0],C[0]))),x1=Math.min(W-1,Math.floor(Math.max(A[0],B[0],C[0]))),y0=Math.max(0,Math.ceil(Math.min(A[1],B[1],C[1]))),y1=Math.min(H-1,Math.floor(Math.max(A[1],B[1],C[1])));
+ if(x0>x1||y0>y1)return 0;const D=(B[0]-A[0])*(C[1]-A[1])-(C[0]-A[0])*(B[1]-A[1]);if(Math.abs(D)<.01)return 0;
+ const a1=(C[1]-A[1])/D,b1=-(C[0]-A[0])/D,a2=-(B[1]-A[1])/D,b2=(B[0]-A[0])/D,du1=B[2]-A[2],du2=C[2]-A[2],dv1=B[3]-A[3],dv2=C[3]-A[3];
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const p=(x-A[0])*a1+(y-A[1])*b1,q=(x-A[0])*a2+(y-A[1])*b2;if(p<0||q<0||p+q>1)continue;f(y*W+x,A[2]+p*du1+q*du2,A[3]+p*dv1+q*dv2)}return 1}
+const quad=(a,b,c,d,f)=>tri(a,b,c,f)+tri(b,d,c,f);
+let t=0,yaw=0,pit=0,run=true,fl=-1,spin=0;
+function ringPts(ax,th,tint,vo,rows){ // 按轴向建坐标系
+ const l=Math.hypot(...ax),u=ax.map(v=>v/l),h=Math.abs(u[1])<.9?[0,1,0]:[1,0,0];let e=[u[1]*h[2]-u[2]*h[1],u[2]*h[0]-u[0]*h[2],u[0]*h[1]-u[1]*h[0]];const n=Math.hypot(...e);e=e.map(v=>v/n);
+ const f=[u[1]*e[2]-u[2]*e[1],u[2]*e[0]-u[0]*e[2],u[0]*e[1]-u[1]*e[0]],D=+$('d').value,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit),G=[];
+ for(let i=0;i<33;i++){const a=th+i*Math.PI/16,c=Math.cos(a)*599,s=Math.sin(a)*599;G.push(rows.map(y=>{let X=e[0]*c+f[0]*s+u[0]*y,Y=e[1]*c+f[1]*s+u[1]*y,Z=e[2]*c+f[2]*s+u[2]*y,x=X*cy+Z*sy;Z=Z*cy-X*sy;const yy=Y*cp-Z*sp;Z=Y*sp+Z*cp+D;return[160+x*1.055*256/Z,120+yy*256/Z,Z]}))}
+ const far=D>700?Math.max(.45,1-D/14000):1;let k=0;
+ for(let i=0;i<32;i++)for(let j=0;j<rows.length-1;j++){const a=G[i][j],b=G[i+1][j],c=G[i][j+1],d=G[i+1][j+1];if(Math.min(a[2],b[2],c[2],d[2])<60)continue;
+  const w=(.62+.38*Math.sin(i*.39+t*.03+tint[3]))*far,P=(q,uu,vv)=>[q[0],q[1],uu,vv];
+  k+=quad(P(a,0,j*64),P(b,64,j*64),P(c,0,j*64+63.9),P(d,64,j*64+63.9),(o,uu,vv)=>{const s=TX[((vv+vo)&63)*64+(uu&63)];if(s){const m=s*w/7;px[o]=rgb(tint[0]*m,tint[1]*m,tint[2]*m)}})}
+ return k}
+function draw(){px.fill(0xff000000);mk.fill(0);const A=+$('a').value;
+ if(on[0])RG.forEach((r,i)=>ringPts(r,i+spin*r[3]*Math.PI/180,[i%2?110:40,225,i%2?40:95,i],0,[-116,0,116]));
+ if(on[3])ringPts([.12*Math.sin(t*.011),1,.12*Math.cos(t*.009)],-spin*.004,[235,205,40,0],t*3,[-58,58]);
+ if(on[4]){const L=MENU.map((_,i)=>i).map(i=>({i,a:(i*2*Math.PI/5)-ang})).map(o=>({...o,z:620-108*Math.cos(o.a)})).sort((a,b)=>b.z-a.z);
+  for(const o of L){const c=Math.cos(o.a),s=Math.sin(o.a),cor=(x,y)=>{const X=s*108+c*x,Z=620-c*108+s*x;return[160+X*1.055*512/Z,120+(74+y)*512/Z,x+52,y+16]},m=.3+.7*(c+1)/2,T=PT[o.i],off=!on[o.i];
+   quad(cor(-52,-16),cor(52,-16),cor(-52,16),cor(52,16),(p,u,v)=>{const q=T[Math.min(31,v|0)*104+Math.min(103,u|0)];px[p]=q?rgb(200*m,(off?120:255)*m,60*m):rgb(0,(off?50:110)*m,(off?20:0)*m)})}}
+ if(on[1])for(let i=W*20;i<W*110;i++){if(LG[i]==2){px[i]=LC[i];mk[i]=1}else if(LG[i]==1){px[i]=0xff080000;mk[i]=0}else mk[i]=1}
+ if(on[2]){const S=8,uv=(x,y)=>{const dx=x-160,dy=y-62,r=Math.hypot(dx,dy)||1,k=.51+A*Math.sin(2*Math.PI*(t/40-r/48))/r*Math.min(1,r/12);return[x,y,128+dx*k,32+dy*k]};
+  for(let y=30;y<94;y+=S)for(let x=0;x<W;x+=S)quad(uv(x,y),uv(x+S,y),uv(x,y+S),uv(x+S,y+S),(o,u,v)=>{if(!mk[o])px[o]=MT[(v&63)*256+(u&255)]})}
+ g.putImageData(im,0,0)}
+function tick(){t++;spin+=+$('s').value;if(fl>=0){fl++;const p=Math.max(0,1-fl/75);$('d').value=7567*p**1.5;if(p==0)fl=-1;lab()}
+ let e=sel*2*Math.PI/5-ang;e=((e+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;ang+=e*.18}
+function lab(){$('do').value=$('d').value;$('so').value=$('s').value+'×';$('ao').value=$('a').value}
+function btn(){$('lay').innerHTML=MENU.map((m,i)=>`<button data-i="${i}" aria-pressed="${!!on[i]}">${m}</button>`).join('')}
+$('lay').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;on[i]=on[i]?0:1;sel=i;b.setAttribute('aria-pressed',!!on[i]);if(!run){ang=sel*2*Math.PI/5;draw()}};
+for(const i of['d','s','a'])$(i).addEventListener('input',()=>{if(i=='d')fl=-1;lab();if(!run)draw()});
+const setRun=v=>{run=v;$('play').textContent=v?'暂停':'播放'};
+$('play').onclick=()=>setRun(!run);$('fly').onclick=()=>{fl=0;yaw=pit=0;setRun(true)};$('home').onclick=()=>{fl=-1;yaw=pit=0;$('d').value=0;lab();draw()};
+let dr=null;const c=$('c');c.onpointerdown=e=>{dr=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!dr)return;yaw-=(e.clientX-dr[0])*.004;pit=Math.max(-1.5,Math.min(1.5,pit+(e.clientY-dr[1])*.004));dr=[e.clientX,e.clientY];if(!run)draw()};c.onpointerup=c.onpointercancel=()=>dr=null;
+$('tb').innerHTML=RG.map((r,i)=>`<tr><td>${i+1}</td><td>${r[3].toFixed(3)}°</td><td><i class="bar" style="width:${r[3]/.442*100}%"></i></td></tr>`).join('');
+btn();lab();if(matchMedia('(prefers-reduced-motion:reduce)').matches)setRun(false);draw();
+let last=0,ac=0;(function loop(n){const dt=Math.min(100,n-last);last=n;if(run){ac+=dt;let k=0;while(ac>=1000/60){ac-=1000/60;tick();k=1}if(k)draw()}requestAnimationFrame(loop)})(0);
+}</script></body></html>
