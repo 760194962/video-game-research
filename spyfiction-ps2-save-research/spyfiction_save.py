@@ -29,6 +29,31 @@ def psu_main(raw):
     sys.exit('main save file not found in psu')
 
 
+def psu_file(raw, want):
+    """Return (data_offset, size) of a named file inside a .psu, or None."""
+    n = struct.unpack_from('<I', raw, 4)[0]
+    o = 0x200
+    for _ in range(n):
+        mode, _, size = struct.unpack_from('<HHI', raw, o)
+        name = raw[o + 0x40:o + 0x140].split(b'\0')[0].decode('latin1')
+        o += 0x200
+        if mode & 0x20:
+            continue
+        if name.lower() == want:
+            return o, size
+        o += (size + 0x3FF) // 0x400 * 0x400
+    return None
+
+
+def copy_title(src_raw, dst_raw):
+    """Copy the memory-card description (icon.sys title + line break) between saves."""
+    a, b = psu_file(src_raw, 'icon.sys'), psu_file(dst_raw, 'icon.sys')
+    if not a or not b:
+        sys.exit('icon.sys not found')
+    dst_raw[b[0] + 6:b[0] + 8] = src_raw[a[0] + 6:a[0] + 8]          # line-break position
+    dst_raw[b[0] + 0xC0:b[0] + 0x104] = src_raw[a[0] + 0xC0:a[0] + 0x104]  # 68-byte SJIS title
+
+
 def load(path):
     raw = bytearray(open(path, 'rb').read())
     off, size, name = psu_main(raw)
@@ -95,6 +120,7 @@ def main():
         data = jp_to_us(jraw[joff:joff + jsize], raw[off:off + size])
         if a.unlock: unlock(data)
         raw[off:off + size] = data
+        copy_title(jraw, raw)          # description: both versions use the same SJIS format
     open(a.out, 'wb').write(raw)
     info(raw[off:off + size])
     print(f'written {a.out}')
