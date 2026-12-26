@@ -103,3 +103,14 @@ python3 spyfiction_save.py jp2us jp.psu us_template.psu out.psu --unlock
 ```
 
 因为标题画面会合并卡上所有存档，记忆卡里只要有一份全开存档，标题画面就会全开。
+
+## 6. 做好的全开存档
+
+[`saves/unlocked/`](saves/unlocked/) 里有日版、美版各一份，用存档管理器（如 [`ps2-memcard-manager`](../ps2-memcard-manager/)）导入记忆卡即可：
+
+| 文件 | 版本 | 来源 |
+|---|---|---|
+| [`BISLPS-25311Save000.psu`](saves/unlocked/BISLPS-25311Save000.psu) | 日版 | 作者的通关存档（Sheila，EASY，06:54）经 `unlock` 处理 |
+| [`BASLUS-20856sf000.psu`](saves/unlocked/BASLUS-20856sf000.psu) | 美版 | 同一份日版存档经 `jp2us --unlock` 转换 |
+
+两份都是 00 号档，**导入会覆盖卡上同版本的 00 号档**，先备份。通关次数为 6，读档列表里显示亮黄星。
