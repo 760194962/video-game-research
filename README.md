@@ -28,7 +28,7 @@ Notes and tools for video game save / data format research.
 |---|---|---|---|
 | [`ninja-gaiden-black-patch-research/`](ninja-gaiden-black-patch-research/) | Xbox | Ninja Gaiden Black `default.xbe` 补丁整理（镜头、R3、HDDKey） | Ninja Gaiden Black `default.xbe` patch notes: camera, R3 default, camera speed, HDDKey check |
 | [`fl-freekick-camera-fix/`](fl-freekick-camera-fix/) | PC | SP Football Life 2026 / 2027 任意球镜头修复 | Free-kick camera fix for SP Football Life 2026 / 2027 (PES2021-based) |
-| [`leaf/`](leaf/) | PC | Leaf 早期作品：To Heart 剧本格式与 1997/2003 版差异、存档加密、免光盘、`_inmm` BGM；初音のないしょ!! | Early Leaf titles: To Heart script format and 1997/2003 differences, save encryption, no-CD and `_inmm` BGM patches; Hatsune no Naisho!! |
+| [`leaf/`](leaf/) | PC | Leaf 早期作品：To Heart 剧本格式与 1997/2003 版差异、存档加密、免光盘、`_inmm` BGM；初音のないしょ!!；雫 1996 年版与 Origin 差异 | Early Leaf titles: To Heart script format and 1997/2003 differences, save encryption, no-CD and `_inmm` BGM patches; Hatsune no Naisho!!; Shizuku 1996 vs. bundled "Origin" differences |
 
 ## 画面 / 演出研究 · Graphics & visual effects
 
