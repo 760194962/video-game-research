@@ -5,7 +5,7 @@
   ever17_save.py make100 SAVE OUT [--keep-saves] [--keep-time] [--import-flags]
 
 SAVE is either a .psu export or the raw 53,248-byte BISLPM-65421 file.
-See README.md for the layout. Not tested in-game yet.
+See README.md for the layout. make100 output loads on a real PS2.
 """
 import struct, sys
 

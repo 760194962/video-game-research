@@ -18,7 +18,7 @@ Notes and tools for video game save / data format research.
 | [`hakomasu-research/`](hakomasu-research/) | Xbox 360 | THE IDOLM@STER 存档格式与游戏逻辑研究 | THE IDOLM@STER save format and game logic research (accessories, achievements, auditions) |
 | [`metroidprime2-gc-save-research/`](metroidprime2-gc-save-research/) | GameCube | Metroid Prime 2: Echoes 存档结构、日美差异、美版→日版转换与图鉴全扫工具 | Metroid Prime 2: Echoes save format, US/JP differences, US→JP converter and logbook filler |
 | [`spyfiction-ps2-save-research/`](spyfiction-ps2-save-research/) | PS2 | Spy Fiction 存档结构、解锁条件、全开与日版→美版转换工具 | Spy Fiction save layout, unlock logic, unlock and JP→US conversion tool |
-| [`ever17-ps2-save-research/`](ever17-ps2-save-research/) | PS2 | Ever17 Premium Edition 存档结构、校验和、全局标志、已读 / 选项 / CG 编号与「正常 100%」存档工具（未实机验证） | Ever17 Premium Edition save layout, checksums, global flags, read / choice / CG numbering and a "legit 100%" save tool (untested in-game) |
+| [`ever17-ps2-save-research/`](ever17-ps2-save-research/) | PS2 | Ever17 Premium Edition 存档结构、校验和、全局标志、已读 / 选项 / CG 编号与「正常 100%」存档工具 | Ever17 Premium Edition save layout, checksums, global flags, read / choice / CG numbering and a "legit 100%" save tool |
 | [`ps2-memcard-manager/`](ps2-memcard-manager/) | PS2 / PCSX2 | PCSX2 文件夹卡 / 记忆卡镜像浏览与存档导入导出 | Browse PCSX2 folder cards and memory card images; copy, import and export saves |
 | [`timecrisis4-ps3-save-research/`](timecrisis4-ps3-save-research/) | PS3 | タイムクライシス4 原版与 Arcade Ver. 存档结构、解锁标志与解锁工具 | Time Crisis 4 (original and Arcade Ver.) save layout, unlock flags and unlock tool |
 | [`ps3-userid-counter-reset/`](ps3-userid-counter-reset/) | PS3 | `lastCreatedUserId` 用户 ID 计数器原理与重置工具 | How the PS3 `lastCreatedUserId` counter works and a tool to reset it |
