@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 禁止一切网络访问：图片只在本机浏览器内存里解码 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雫 LFG 查看器</title>
+<style>
+:root{--bg:#15181b;--panel:#1d2125;--line:#30363c;--fg:#dfe3e6;--dim:#929ba3;--acc:#7fb8c9;--warn:#e0a458}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template:auto 1fr auto/250px minmax(0,1fr);background:var(--bg);color:var(--fg);font:14px/1.5 "Microsoft YaHei UI","Noto Sans SC",system-ui,sans-serif}
+header{grid-column:1/3;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+aside{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--panel)}
+aside .f{padding:8px;display:grid;gap:6px;border-bottom:1px solid var(--line)}
+#list{overflow:auto;flex:1;outline:none;font-family:Consolas,monospace}
+#list div{padding:2px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+#list div:hover{background:#262c31}
+#list div.on{background:#2f4a54}
+#list span{color:var(--warn);font-size:12px}
+main{overflow:auto;padding:16px;min-width:0;min-height:0}
+#views{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+figure{margin:0}
+figcaption{color:var(--dim);margin-bottom:4px}
+canvas{display:block;image-rendering:pixelated;outline:1px solid var(--line)}
+canvas.chk{background:repeating-conic-gradient(#3a3f44 0 25%,#2c3135 0 50%) 0 0/16px 16px}
+footer{grid-column:1/3;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:6px 12px;background:var(--panel);border-top:1px solid var(--line);color:var(--dim);min-height:36px}
+#pal{display:flex}
+#pal i{width:18px;height:18px;border:1px solid #0006}
+button,select,input[type=search]{font:inherit;color:var(--fg);background:#282e33;border:1px solid var(--line);border-radius:4px;padding:3px 8px;min-width:0}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+label{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+.dim{color:var(--dim)}.warn{color:var(--warn)}
+#empty{max-width:560px;margin:8vh auto;border:1px dashed var(--line);border-radius:6px;padding:28px}
+body.drag #empty,body.drag main{background:#1c262a}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <button id="open">打开 EXE + MAX_DATA.PAK…</button>
+  <input id="file" type="file" multiple hidden>
+  <span id="slots" class="dim"></span>
+  <label>显示 <select id="mode">
+    <option value="0">1996 原版</option><option value="1">雫Origin</option>
+    <option value="both">并排</option><option value="diff">差异高亮</option></select></label>
+  <label>配色 <select id="palsel"></select></label>
+  <label>缩放 <select id="zoom"><option value="fit">适合窗口</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+  <label>透明处 <select id="back"><option value="chk">棋盘格</option><option value="c0">0 号色（游戏内）</option></select></label>
+  <label><input type="checkbox" id="frame" checked>按 640×400 画面定位</label>
+  <button id="save" disabled>存为 PNG</button>
+  <button id="lfg0" disabled>导出 LFG（1996）</button>
+  <button id="lfg1" disabled>导出 LFG（Origin）</button>
+</header>
+<aside>
+  <div class="f">
+    <input id="q" type="search" placeholder="按文件名筛选" aria-label="按文件名筛选">
+    <select id="grp" aria-label="分类">
+      <option value="">全部 LFG</option>
+      <option value="^MAX_S">背景 MAX_S</option>
+      <option value="^MAX_C">立绘 MAX_C</option>
+      <option value="^VIS">VIS</option>
+      <option value="^HVS">HVS</option>
+      <option value="^(OP_|TITLE|LEAF)">片头 / 标题</option>
+      <option value="^NEXT">次回预告 NEXT</option>
+      <option value="^(?!MAX_S|MAX_C|VIS|HVS|OP_|TITLE|LEAF|NEXT)">其他</option>
+    </select>
+    <label><input type="checkbox" id="only">只看两版不同的</label>
+    <span id="count" class="dim"></span>
+    <button id="sav1" disabled>生成存档：只看当前这张</button>
+    <button id="savall" disabled>生成存档：全部 CG</button>
+  </div>
+  <div id="list" tabindex="0" role="listbox" aria-label="LFG 文件"></div>
+</aside>
+<main>
+  <div id="empty">
+    <p>把 <b>主程序 EXE 和 MAX_DATA.PAK</b> 一起拖进来，或点左上角打开（可多选）。EXE 用来读取封包密钥和配色表，两版的任意一个都行。1996 原版和雫Origin 可以先后各开一个，用来对照。也可以直接打开单独的 .LFG。</p>
+    <p class="dim">图片只在这个页面里解码，页面已禁止联网，不会写入任何文件（除非你点导出或生成）。</p>
+    <p class="dim">↑ ↓ 换图；空格在两版之间切换。</p>
+  </div>
+  <div id="views"></div>
+</main>
+<footer><span id="info"></span><span id="pal"></span><span id="msg" class="warn" role="status"></span></footer>
+
+<script id="core">
+"use strict";
+/* 格式依据：lvns1-decomp match/{pakopen,pakload,lfg_decode,bg,chr}.c；两版 EXE 的常量与解码流程相同 */
+/* 密钥和配色表不写在这里，运行时从用户自己的 EXE 里读 */
+let PAK_KEY=null;
+let BG_TABLE=[];                 /* 背景表：[图号, 1～3 号色 RGB]，下标即剧本里的背景编号 */
+let VIS_PAL={};                  /* VIS21 / VIS28 借用 VIS02 / VIS04 的图，换整套调色板 */
+const EXES={91648:{name:"SIZUKU.EXE（1996）",key:0x11768,bg:0x11F10,vis:0x10CC0},
+           249856:{name:"Sizuku.exe（雫Origin）",key:0x308CC,bg:0x30470,vis:0x307EC}};
+const isExe=b=>b[0]===0x4D&&b[1]===0x5A;
+function readExe(b){
+  const e=EXES[b.length];
+  if(!e||ascii(b,e.key-8,8)!=="LEAFPACK")throw Error("不是认识的《雫》主程序（只支持 1996 年版 SIZUKU.EXE 和雫Origin 的 Sizuku.exe）");
+  PAK_KEY=b.slice(e.key,e.key+11);
+  BG_TABLE=Array.from({length:60},(_,i)=>[...b.subarray(e.bg+i*10,e.bg+i*10+10)]);
+  VIS_PAL={"VIS02.LFG":[21,b.slice(e.vis,e.vis+48)],"VIS04.LFG":[28,b.slice(e.vis+48,e.vis+96)]};
+}
+/* 一字节两像素，奇偶位交错（与 EXE 里 256 字节的表等价） */
+const NIBBLES=Uint8Array.from({length:256},(_,b)=>{
+  const f=v=>(v>>7&1)<<3|(v>>5&1)<<2|(v>>3&1)<<1|(v>>1&1);
+  return f(b)<<4|f(b<<1&255);
+});
+const ascii=(b,o,n)=>String.fromCharCode(...b.subarray(o,o+n));
+
+function decrypt(b){const o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b[i]-PAK_KEY[i%11];return o}
+
+function readPak(buf){
+  if(buf.length<10||ascii(buf,0,8)!=="LEAFPACK")throw Error("不是 LEAFPACK 封包");
+  const n=buf[8]|buf[9]<<8,at=buf.length-n*24;
+  if(at<10)throw Error("封包目录不完整");
+  const dir=decrypt(buf.subarray(at)),dv=new DataView(dir.buffer),files=new Map();
+  for(let i=0;i<n;i++){
+    const p=i*24,raw=ascii(dir,p,11),off=dv.getUint32(p+12,true),size=dv.getUint32(p+16,true);
+    if(!/^[\x20-\x7e]{11}$/.test(raw)||off+size>buf.length)throw Error("目录解密后不合理：密钥不对，或不是《雫》的封包");
+    files.set(raw.slice(0,8).trim()+"."+raw.slice(8).trim(),decrypt(buf.subarray(off,off+size)));
+  }
+  return files;
+}
+
+/* 返回 {x,y,w,h,mode,trans,pal(48 字节),px(每像素一个色号，255=未画),warn} */
+function decodeLfg(b){
+  if(b.length<48||ascii(b,0,8)!=="LEAFCODE")throw Error("不是 LFG（缺少 LEAFCODE 标记）");
+  const dv=new DataView(b.buffer,b.byteOffset,b.length),s=o=>dv.getInt16(o,true);
+  const pal=new Uint8Array(48);
+  for(let i=0;i<48;i++){const v=i&1?b[8+(i>>1)]<<4&0xF0:b[8+(i>>1)]&0xF0;pal[i]=v?v+15:0}
+  const x0=s(32),y0=s(34),w=(s(36)-x0)*8+8,h=s(38)-y0+1,mode=dv.getInt8(40),trans=b[41],size=dv.getInt32(44,true);
+  if(mode!==0&&mode!==1)throw Error("不支持的扫描方式 "+mode);
+  if(w<=0||h<=0||w>4096||h>4096)throw Error("尺寸异常 "+w+"×"+h);
+  const px=new Uint8Array(w*h).fill(255),ring=new Uint8Array(4096);
+  const total=Math.min(size,w*h/2);
+  let ip=48,rp=4078,n=0,x=0,y=0,ended=false;
+  const put=v=>{
+    ring[rp]=v;rp=rp+1&4095;
+    const d=y*w+x,l=v>>4,r=v&15;
+    if(l!==trans)px[d]=l;
+    if(r!==trans)px[d+1]=r;
+    n++;
+    if(mode===0){if(++y===h){y=0;x+=2}}
+    else if((x+=2)===w){x=0;y++}
+  };
+  while(n<total&&!ended){
+    if(ip>=b.length)break;
+    const flags=b[ip++];
+    for(let bit=7;bit>=0&&n<total;bit--){
+      if(flags>>bit&1){
+        if(ip>=b.length){ended=true;break}
+        put(NIBBLES[b[ip++]]);
+      }else{
+        if(ip+1>=b.length){ended=true;break}
+        const pair=b[ip]|b[ip+1]<<8;ip+=2;
+        let ref=pair>>4;
+        for(let k=(pair&15)+3;k>0&&n<total;k--){put(ring[ref]);ref=ref+1&4095}
+      }
+    }
+  }
+  return{x:x0*8,y:y0,w,h,mode,trans,pal,px,warn:n<total?"数据提前结束，只解出 "+Math.floor(n*100/total)+"%":""};
+}
+
+/* 可选配色：第一项是默认 */
+function palettes(name,img){
+  const file=()=>Uint8Array.from(img.pal),white=p=>{p[45]=p[46]=p[47]=255;return p};
+  const out=[],m=/^MAX_S(\d\d)\.LFG$/.exec(name);
+  if(m)BG_TABLE.forEach((e,no)=>{
+    if(no&&e[0]===+m[1]){const p=white(file());p.fill(0,0,3);p.set(e.slice(1),3);out.push(["游戏内：背景 "+no,p])}
+  });
+  if(!out.length)out.push(["游戏内（15 号强制为白）",white(file())]);
+  const v=VIS_PAL[name];
+  if(v)out.push(["游戏内：VIS"+v[0]+" 换色",white(Uint8Array.from(v[1]))]);
+  if(/^MAX_C/.test(name))BG_TABLE.forEach((e,no)=>{
+    if(no){const p=white(file());p.fill(0,0,3);p.set(e.slice(1),3);out.push(["站在背景 "+no+" 前",p])}
+  });
+  out.push(["文件原始 16 色",file()]);
+  return out;
+}
+
+/* 合成 RGBA。frame=true 时按游戏的 640×400 画面摆放 */
+function compose(img,pal,frame,c0){
+  const W=frame?Math.max(640,img.x+img.w):img.w,H=frame?Math.max(400,img.y+img.h):img.h;
+  const ox=frame?img.x:0,oy=frame?img.y:0,d=new Uint8ClampedArray(W*H*4);
+  if(c0)for(let i=0;i<d.length;i+=4){d[i]=pal[0];d[i+1]=pal[1];d[i+2]=pal[2];d[i+3]=255}
+  for(let y=0;y<img.h;y++)for(let x=0;x<img.w;x++){
+    const c=img.px[y*img.w+x],X=x+ox,Y=y+oy;
+    if(c===255||X<0||Y<0)continue;
+    const o=(Y*W+X)*4;d[o]=pal[c*3];d[o+1]=pal[c*3+1];d[o+2]=pal[c*3+2];d[o+3]=255;
+  }
+  return{w:W,h:H,d};
+}
+function diff(a,b){
+  const w=Math.max(a.w,b.w),h=Math.max(a.h,b.h),d=new Uint8ClampedArray(w*h*4);
+  let n=0,x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const p=x<a.w&&y<a.h?(y*a.w+x)*4:-1,q=x<b.w&&y<b.h?(y*b.w+x)*4:-1,o=(y*w+x)*4;
+    let same=p>=0&&q>=0;
+    for(let k=0;same&&k<4;k++)same=a.d[p+k]===b.d[q+k];
+    if(same){const g=(a.d[p]*3+a.d[p+1]*6+a.d[p+2])/10*.45;d[o]=d[o+1]=d[o+2]=g}
+    else{d[o]=255;d[o+1]=60;d[o+2]=90;n++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+    d[o+3]=255;
+  }
+  return{w,h,d,n,box:n?[x0,y0,x1,y1]:null};
+}
+/* 1996 版存档：4180 字节。以光盘自带的空存档为底，只加 CG 鉴赏标记。names 为要解锁的 VIS / HVS 文件名 */
+const canUnlock=n=>{const m=/^(VIS|HVS)(\d\d)\.LFG$/.exec(n);return!!m&&+m[2]<80&&!(m[1]==="VIS"&&(+m[2]===21||+m[2]===28))};
+function makeSave(names,key){
+  const s=new Uint8Array(4180);
+  s[42]=255;s[46]=15;s[47]=255;s.fill(255,54,58);s.fill(255,59,70);
+  s.set([0,0,0x10,1,0xe2,0,0x0f,0],162);
+  s[82]=1;
+  for(const n of names)if(canUnlock(n)){const no=+n.slice(3,5);s[(n[0]==="V"?113:123)+(no>>3)]|=1<<(no&7)}
+  const sum=s.reduce((a,b)=>a+b,0);s[70]=sum&255;s[71]=sum>>8&255;
+  for(let i=0,k=key;i<4180;i++,k-=0x57)s[i]+=k;
+  return s;
+}
+const sameBytes=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),NAMES=["1996 原版","雫Origin"];
+const paks=[null,null],waiting=[];let names=[],changed=new Set(),shown=[],cur="";
+
+function which(name,size){              /* 按大小识别；不认识时放进空位 */
+  if(size===5757223)return 0;
+  if(size===5756792)return 1;
+  return paks[0]&&!paks[1]?1:0;
+}
+async function load(files){
+  const notes=[],bufs=[];let slot=-1;
+  for(const f of files){
+    try{bufs.push([f,new Uint8Array(await f.arrayBuffer())])}catch(e){notes.push(f.name+"："+e.message)}
+  }
+  for(const [f,b] of bufs)if(isExe(b))try{readExe(b)}catch(e){notes.push(f.name+"："+e.message)}
+  if(PAK_KEY)bufs.push(...waiting.splice(0));
+  for(const [f,buf] of bufs){
+    if(isExe(buf))continue;
+    try{
+      if(buf.length>=8&&ascii(buf,0,8)==="LEAFCODE"){
+        const s=paks[0]?0:paks[1]?1:0;
+        (paks[s]??={label:"单独文件",files:new Map()}).files.set(f.name.toUpperCase(),buf);
+        slot=s;cur=f.name.toUpperCase();
+      }else if(!PAK_KEY&&ascii(buf,0,8)==="LEAFPACK"){
+        waiting.push([f,buf]);
+      }else{
+        const s=which(f.name,buf.length);
+        paks[s]={label:f.name,files:readPak(buf)};slot=s;
+        if(buf.length!==5757223&&buf.length!==5756792)notes.push(f.name+"：大小和两版都对不上，按“"+NAMES[s]+"”显示");
+      }
+    }catch(e){notes.push(f.name+"："+e.message)}
+  }
+  if(waiting.length)notes.push("已收到封包，还需要打开 SIZUKU.EXE 或雫Origin 的 Sizuku.exe（用来读取封包密钥）");
+  names=[...new Set(paks.flatMap(p=>p?[...p.files.keys()]:[]))].filter(n=>n.endsWith(".LFG")).sort();
+  changed=new Set();
+  if(paks[0]&&paks[1])for(const n of names){
+    const a=paks[0].files.get(n),b=paks[1].files.get(n);
+    if(!a||!b||!sameBytes(a,b))changed.add(n);
+  }
+  const two=!!(paks[0]&&paks[1]);
+  for(const o of $("mode").options)o.disabled=o.value==="0"?!paks[0]:o.value==="1"?!paks[1]:!two;
+  if(slot>=0&&!two)$("mode").value=String(slot);
+  $("only").disabled=!two;if(!two)$("only").checked=false;
+  $("slots").textContent=paks.map((p,i)=>p&&NAMES[i]+" ✓").filter(Boolean).join("　");
+  $("empty").hidden=names.length>0;
+  $("savall").disabled=!paks[0]||!names.some(n=>canUnlock(n)&&paks[0].files.has(n));
+  fillList();draw();
+  $("msg").textContent=notes.join("；")||$("msg").textContent;
+}
+function fillList(){
+  const q=$("q").value.trim().toUpperCase(),g=new RegExp($("grp").value);
+  shown=names.filter(n=>n.includes(q)&&g.test(n)&&(!$("only").checked||changed.has(n)));
+  $("list").replaceChildren(...shown.map(n=>{
+    const d=document.createElement("div");d.dataset.n=n;d.textContent=n;d.setAttribute("role","option");
+    if(changed.has(n)){const s=document.createElement("span");s.textContent="不同";d.append(s)}
+    return d;
+  }));
+  $("count").textContent=names.length?shown.length+" / "+names.length+" 个":"";
+  mark();
+}
+function mark(){
+  for(const d of $("list").children){const on=d.dataset.n===cur;d.classList.toggle("on",on);d.setAttribute("aria-selected",on);if(on)d.scrollIntoView({block:"nearest"})}
+}
+function pick(n){if(n){cur=n;mark();draw()}}
+function step(k){if(shown.length){const i=shown.indexOf(cur);pick(shown[i<0?0:Math.max(0,Math.min(shown.length-1,i+k))])}}
+
+function draw(){
+  const views=$("views");views.replaceChildren();$("info").textContent=$("msg").textContent="";$("pal").replaceChildren();
+  $("save").disabled=true;
+  for(const i of[0,1])$("lfg"+i).disabled=!paks[i]?.files.has(cur);
+  $("sav1").disabled=!canUnlock(cur)||!paks[0]?.files.has(cur);
+  if(!cur)return;
+  const mode=$("mode").value,want=mode==="0"?[0]:mode==="1"?[1]:[0,1],msgs=[],got=[];
+  for(const s of want){
+    const raw=paks[s]?.files.get(cur);
+    if(!raw){msgs.push(NAMES[s]+"：没有这个文件");continue}
+    try{const img=decodeLfg(raw);if(img.warn)msgs.push(NAMES[s]+"："+img.warn);got.push({s,img,pals:palettes(cur,img)})}
+    catch(e){msgs.push(NAMES[s]+"："+e.message)}
+  }
+  if(got.length){
+    const sel=$("palsel"),old=sel.selectedOptions[0]?.text,opts=got[0].pals.map(p=>p[0]);
+    sel.replaceChildren(...opts.map((t,i)=>new Option(t,i)));
+    sel.value=String(Math.max(0,opts.indexOf(old)));
+    const frame=$("frame").checked,c0=$("back").value==="c0";
+    for(const g of got){g.pal=g.pals[+sel.value][1];g.out=compose(g.img,g.pal,frame,c0)}
+    let outs=got.map(g=>[NAMES[g.s],g.out]);
+    if(mode==="diff"&&got.length===2){
+      const d=diff(got[0].out,got[1].out);
+      outs=[["差异（红色）",d]];
+      msgs.push(d.n?"相差 "+d.n+" 像素，范围 ("+d.box.slice(0,2)+")–("+d.box.slice(2)+")":changed.has(cur)?"文件不同，但按当前配色画面相同":"两版画面相同");
+    }
+    for(const [t,o] of outs){
+      const f=document.createElement("figure"),cv=document.createElement("canvas");
+      const cap=document.createElement("figcaption");cap.textContent=t;
+      cv.width=o.w;cv.height=o.h;cv.className="chk";cv.getContext("2d").putImageData(new ImageData(o.d,o.w,o.h),0,0);
+      f.append(cap,cv);views.append(f);
+    }
+    const i=got[0].img;
+    $("info").textContent=cur+"　"+i.w+"×"+i.h+"　位置 ("+i.x+", "+i.y+")　"+(i.mode?"横向":"纵向")+"　透明色 "+(i.trans<16?i.trans:"无");
+    $("pal").append(...Array.from({length:16},(_,k)=>{
+      const e=document.createElement("i"),c=[...got[0].pal.slice(k*3,k*3+3)];
+      e.style.background="rgb("+c+")";e.title=k+" 号："+c.join(", ");return e}));
+    $("save").disabled=false;
+    size();
+  }
+  $("msg").textContent=msgs.join("；");
+}
+function size(){
+  const cs=[...document.querySelectorAll("#views canvas")],m=document.querySelector("main"),z=$("zoom").value;
+  if(!cs.length)return;
+  let k=+z;
+  if(z==="fit"){
+    const availW=m.clientWidth-32,availH=m.clientHeight-32-26,w=cs[0].width,h=Math.max(...cs.map(c=>c.height));
+    const row=Math.min((availW-16*(cs.length-1))/cs.length/w,availH/h);
+    const col=Math.min(availW/w,(availH-42*(cs.length-1))/cs.length/h);
+    k=Math.max(.25,row,col);if(k>=1)k=Math.floor(k*4)/4;
+  }
+  for(const c of cs){c.style.width=c.width*k+"px";c.style.height=c.height*k+"px"}
+}
+$("open").onclick=()=>$("file").click();
+$("file").onchange=e=>{load([...e.target.files]);e.target.value=""};
+$("list").onclick=e=>pick(e.target.closest("[data-n]")?.dataset.n);
+for(const id of["q","grp","only"])$(id).oninput=fillList;
+for(const id of["mode","palsel","back","frame"])$(id).onchange=draw;
+$("zoom").onchange=size;window.onresize=size;
+$("save").onclick=()=>{
+  document.querySelectorAll("#views canvas").forEach((c,i)=>c.toBlob(b=>{
+    const a=document.createElement("a"),m=$("mode").value,tag=m==="diff"?"diff":(m==="both"?c.parentNode.firstChild.textContent===NAMES[1]:m==="1")?"origin":"1996";
+    a.href=URL.createObjectURL(b);a.download=cur.replace(/\.LFG$/,"")+"_"+tag+".png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  }));
+};
+function dl(name,data){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/octet-stream"}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+for(const i of[0,1])$("lfg"+i).onclick=()=>dl(cur,paks[i].files.get(cur));
+const sav=list=>dl("MAX_02.SAV",makeSave(list,1+Math.floor(Math.random()*255)));
+$("sav1").onclick=()=>sav([cur]);
+$("savall").onclick=()=>sav([...paks[0].files.keys()]);
+addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey||/^(SELECT|BUTTON)$/.test(e.target.tagName)||e.target.type==="search"&&e.key===" "||e.target.type==="checkbox"&&e.key===" ")return;
+  const k={ArrowDown:1,ArrowUp:-1,PageDown:10,PageUp:-10}[e.key];
+  if(k){e.preventDefault();step(k)}
+  else if(e.key===" "){e.preventDefault();if(paks[0]&&paks[1]){$("mode").value=$("mode").value==="0"?"1":"0";draw()}}
+});
+addEventListener("dragover",e=>{e.preventDefault();document.body.classList.add("drag")});
+addEventListener("dragleave",()=>document.body.classList.remove("drag"));
+addEventListener("drop",e=>{e.preventDefault();document.body.classList.remove("drag");load([...e.dataTransfer.files])});
+fillList();
+</script>
+</body>
+</html>

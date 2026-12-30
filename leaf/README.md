@@ -5,10 +5,11 @@ Leaf / AQUAPLUS 早期 Windows 作品的数据格式、版本差异、免光盘�
 | 文档 | 内容 |
 |---|---|
 | [`to-heart-scn.md`](to-heart-scn.md) | To Heart：`LVNS3SCN.PAK` 剧本格式（LEAFPACK、LZSS、文本编码），1997 / 2003 版剧本差异 |
-| [`to-heart-dat.md`](to-heart-dat.md) | To Heart：`LVNS3DAT.PAK` 素材格式（LEAFPACK 文件表、LZSS、LF2 图像、KNJ 字库、P16 音效、LFG 未完全解开）、SCN 文件内部的块结构 |
+| [`to-heart-dat.md`](to-heart-dat.md) | To Heart：`LVNS3DAT.PAK` 素材格式（LEAFPACK 文件表、LZSS、LF2 图像、KNJ 字库、P16 音效、LFG）、SCN 文件内部的块结构 |
 | [`to-heart-exe.md`](to-heart-exe.md) | To Heart 主程序：光盘检测与免光盘、`_inmm`、存档加密与两版互通、256 色提示、2003 版被隐藏的画面尺寸、注册表 |
 | [`hatsune.md`](hatsune.md) | 初音のないしょ!!：光盘结构、抓音轨、各程序的光盘检测和“已在运行”检测 |
-| [`shizuku.md`](shizuku.md) | 雫：1996 年 Windows 版与「雫Origin」（2009 年《痕》同捆）的程序、剧本差异，次回预告 |
+| [`shizuku.md`](shizuku.md) | 雫：1996 年 Windows 版与「雫Origin」（2009 年《痕》同捆）的程序、剧本差异，次回预告，LFG 图像格式，存档与 CG 鉴赏 |
+| [`tools/shizuku-lfg-viewer.html`](tools/shizuku-lfg-viewer.html) | 雫：LFG 图像查看器（网页，两版通用，需要自备 EXE 和 `MAX_DATA.PAK`） |
 
 ## 要点
 
