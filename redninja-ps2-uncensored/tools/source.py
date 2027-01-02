@@ -1,4 +1,4 @@
-"""Assembles the menu / stick code embedded in rn_patch.py as BLOB (pip install keystone-engine).
+"""Assembles the menu / stick code embedded in RedNinja_Patch.ps1 (pip install keystone-engine).
 
 Run it to check that the source below still matches the embedded bytes.
 RECT cursor, MUL speed table, LAB/OFF/ON/LVL draw lists (u0, v0, u1, x, y),
@@ -77,6 +77,21 @@ out+=asm('''lui $at,0x7000; lw $at,0x3ff8($at); lbu $at,0xd35($at); beqz $at,1f;
 blob=asm('jr $ra; nop; nop; nop',BASE)+data+out
 assert DATA==BASE+16 and BASE+len(blob)<=LIM,(hex(len(blob)))
 
+# 0x23FF94 (end of the dismemberment animation lookup) jumps here:
+# replace 127, whose motion the Japanese version altered, by 117 or 118 (types 4 and 5: 117 only)
+STUB = 0x367180
+stub = asm('''addiu $at,$zero,127; bne $v0,$at,9f; nop
+addiu $sp,$sp,-16; sw $ra,0($sp); sw $a3,4($sp)
+jal 0x3f0fb8; nop
+lw $a3,4($sp); lw $ra,0($sp); andi $v0,$v0,1
+lbu $v1,0x12a($a3); addiu $v1,$v1,-4; sltiu $v1,$v1,2; beqz $v1,1f; nop; move $v0,$zero
+1: addiu $v0,$v0,117; addiu $sp,$sp,16
+9: jr $ra; nop''', STUB)
+
+
 if __name__ == '__main__':
-    import rn_patch
-    print('match' if blob == rn_patch.BLOB else 'DIFFERENT')
+    import base64, pathlib
+    ps1 = (pathlib.Path(__file__).parent.parent / 'RedNinja_Patch.ps1').read_text('utf-8-sig')
+    flat = ''.join(ps1.split())
+    for name, code in (('menu', blob), ('stub', stub)):
+        print(name, 'match' if base64.b64encode(code).decode() in flat else 'DIFFERENT')
