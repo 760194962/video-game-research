@@ -1,5 +1,7 @@
 # 紅忍 血河の舞 / Red Ninja: Kekka no Mai（PS2）断肢限制与操作补丁
 
+中文 | [English](README.en.md)
+
 | 项目 | 值 |
 |---|---|
 | 日版 | `SLPM-65945`，PCSX2 CRC `93DC1B9F` |
