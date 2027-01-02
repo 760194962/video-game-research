@@ -1,0 +1,13 @@
+gametitle=Red Ninja - Kekka no Mai (SLPM-65945)
+
+[Restore Dismemberment]
+comment=Re-enables head / leg / body cutting
+patch=1,EE,2023B330,extended,00000000
+
+[Overseas Neck-kill Mix]
+comment=Use the overseas random pick for neck kills (needs Restore Dismemberment)
+patch=1,EE,2023A084,extended,10000012
+
+[Invert Camera Left-Right]
+comment=Third-person camera only. Up / down inversion is already in the pause menu options
+patch=1,EE,2016F2A0,extended,3C01B851

@@ -1,0 +1,5 @@
+gametitle=Red Ninja - End of Honor (SLUS-20714)
+
+[Invert Camera Left-Right]
+comment=Third-person camera only. Untested
+patch=1,EE,2016CC08,extended,3C01B851
