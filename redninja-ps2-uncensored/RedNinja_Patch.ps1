@@ -1,7 +1,7 @@
 ﻿# 紅忍 血河の舞 (PS2, SLPM-65945) 断肢解锁 + 镜头补丁
 # 把 ISO 拖到 RedNinja_Patch.bat 上即可。原文件不会改动，会在旁边生成一个新的 ISO。
-#   日版原盘：恢复断肢、镜头左右反转
-#   aikika 汉化版：恢复断肢，并在暂停菜单「操作」里加「左右反转」「镜头灵敏度」
+#   日版原盘：恢复断肢（127 号断首动作换成美版）、镜头左右反转
+#   aikika 汉化版：恢复断肢（同上），并在暂停菜单「操作」里加「左右反转」「镜头灵敏度」
 param([string]$Iso = '', [string]$Out = '')
 $ErrorActionPreference = 'Stop'
 function Die([string]$m) { Write-Host $m -ForegroundColor Red; exit 1 }
@@ -9,7 +9,7 @@ function Die([string]$m) { Write-Host $m -ForegroundColor Red; exit 1 }
 # 地址, 原值, 新值（EE 地址；文件偏移 = 地址 - 0xFF000）
 $Common = @(
     ,@(0x23B330, '1440003B', '00000000')   # 能不能切断：去掉「德版/日版不能」的判断
-    ,@(0x23FF94, '03E00008', '080D9C60')   # 断肢动作：不用日版改过的 127 号
+    ,@(0x23A084, '14500012', '10000012')   # 断首动作候选用海外版的 117 / 118 / 127
 )
 $JpOnly = @(
     ,@(0x16F2A0, '3C013851', '3C01B851')   # 第三人称左右反转
@@ -34,7 +34,6 @@ $ZhOnly = @(
     ,@(0x3C09C0, 'AC400D34', 'A0400D34')
 )
 # 放进没用到的调试页 MODEL TEST 的代码，源码见 tools/source.py
-$StubAddr = 0x367180; $StubOld = '65af41184242c550668de632f1af051f'; $Stub = 'fwABJBEAQRQAAAAA8P+9JwAAv68EAKev7sMPDAAAAAAEAKePAAC/jwEAQjAqAeOQ/P9jJAIAYywCAGAQAAAAACUQAAB1AEIkEAC9JwgA4AMAAAAA'
 $MenuAddr = 0x366DA0; $MenuOld = '7974d9a765c8b048f13d185ef543174f'; $Menu = @'
 CADgAwAAAAAAAAAAAAAAAAAAcEEAACVDAAAAAAAAAAAAAAxCAABXQwAAAAAAAAAAAAAMQgCAhEMAAAAAAAAAAAAASEIAgJ1DAAAAAAAAAADNzMw+MzMzPwAA
 gD8zM7M/ZmbmPwAAAAAAAAAAAAAAAAAAoEMAAIBCAAC2QwAAqEIAAIdDAAAoQwAAAEMAAGJDAAAAQwAAh0MAAKBDAADAQgAA0EMAAKhCAACgQwAAtEIAAEBD
@@ -47,6 +46,69 @@ BMYAQgE8ACiBRIAAoOeEAKHniACi54AJBUaMAKbnkACj55QApOeBEQBGgDEDRpgApueAIQVGnACm54A/
 UAABPNQRIYysAKGvGABkjoAApSeQAKYnoACnJ4IxDwwlQAAA//8xJtr/IB4UABAmCACAAgAAAAA2ABA8EG4QJgCcDQwEABEkAHACPPg/Qow1DUOQNgAQPGBu
 ECYDAGAQAAAAADYAEDyAbhAmAJwNDAEAESQAcAI8+D9CjDYNQ4ACAGMkQBEDAMAYAwAhGGIANgAQPKBuECYhgAMCAJwNDAIAESQAYIBEAQAEJEgEDwgAAAAA
 AHADPPg/Y4w2DWOAgBgDADYAATwhCCMA+G0gxEKtAEaCtQBGUACjj8y5BQgAAAAAAHABPPg/IYw1DSGQAgAgEFG4ATxROAE8F7chNABggUSrvAUIAAAAAA==
+'@
+# 断首动作 en00_m127：日版 -> 美版的差异（重复的 u16 偏移、u16 长度、u16 新数据长度、新数据；zlib 压缩）
+$MotOld = '8eb4e212aacca7d393bb5e17eff50be3'; $MotNew = 'a947f5467585398058a9d7a585b0093c'; $Mot = @'
+eNrtmPlfzcv/wKfTQvu+qbSTKO1azsx03m9JIiTJXtkSKttFpbpFupYW5cpyU7ZsN2TXec9QtmtfQleha7mWGxIRwncm9/M3fH+5PR69X2eeZ5bXe17zWuYA
+8ONPB6gAF12gDzSBK2u2sv9ezsAYyMCIiEAwnX0aNG+mnWLhDDsPPztPv0Bf30DvAYfARNYh5XWktTXr764SyVqtrNWTtcpVpst0gC04IPuxQOHbf3upRQFn
+YKAQbsxGNxTrazqBBb01JIQCEKz4vP4MutLTH61XUaV5Q3ClmjkYBo4rruWaYKMVBvhSey5JG6LBunYolBo22OXnAKxuvldK0dpEALAQcqgtHu0ZgiOPzYey
+1jcSAD5C+SMn3PgZ4o9qAchC081b3RwYgljh6+l+WHdnH7xs+gpE24KTGQZgo7oJkKtsFJLbg/FL6IxNByRBkxcPIAA7hefEBzuneuLpH5/IO7wMEQCHhbRc
+J1w7FOO5aruDfv/cjzGl0D7VAccMEHB39R01vi3mjF0UXM+74DKNYDzJMF2Zc2oIm++eMHyhB+7c6Y937dyuHH5xGdO1VXhj7YU3yX3xYuc/lHsnvmNMT4wa
+7YN36nnhqXbDlfWhBuw97cRVUf441LY/FlXGy+1cX7F+ruL6Vf6Y3vXAIwKLAjfMmMaYt/juJ3+sv8kD/xq8UjokFMkBCBHr2vrjL3aO2Cq8lMwfHMj0ixaj
+nhjgq+e/ouw/NGlKWi1jE8RTsBvOMWlBlr8b07qcO4wliD/VfUPvVz5DcxaY0eqpfyOQtUw8vu4DWnNLDe/I1aCRZSu7WbOT1BOU/2v0Ee9/GP1qt2BwFpwK
+TvtkI4eb7dCS4A3SCfP0LqNfzzBBvhNtkXxrrdzRMJWxPMVPD/zQnsHqaMnVaDh2+BLGugutnjFo0+gt8hsLjsLhjpz5CEPi8lF8e6hkr7YdepxcwFiMcOnj
+dnT5+nGpAORD/fUpjC0Qcu5tQfL+t6UjPsfgxZ2c5QuPhy9DLaROKh2qjl7cnM/YRsGrOAEZ68yQtv3xFM4MXMTYdmFs7RCkZjVGHqFAMK881VHTHCwARGgO
+VUejVwxF22CZ9Fs973pVSKr4B+5YVoi2PD+pnEf5lPeE4nl34aoRm5FBVZZ8QfA8xv4Wjo9Vwvhha9CLaSXyjEdc7W9CC8mB+87ooKvJFspH6kv5K4sfYo1g
+0tZoeD92l7J/0ktNC2AA7MV+0zZIFz8Pq8m5f0CO/XtpWYCFoJ8Y3+gg3bNKh9bXb8pNAzPZ+AFimMk4qeiti7R7hQss9eZMEK1mFEvl3/XIxsnDYFUGN0GY
+mPNwp3SpzZS4FrjD206cjRHzYy5JdZmB0vsB9jXbFmUwFivmeRBpqK+3smhpoXLDnYw3WjbMtgbaZszm1iDlX5uDjz9sHqEdxZ5HtV1AHihUqH/B6MEFuWT2
+cQt8Fc+t3KpIVPqgm3/FSY+bI+ViYRrlPvzLOntk45AvrY80l2u7cFWyBfN386FzixVZuk4HqVjysb8KEb3c4ZliG6IY2ANtP81PQ5nQsTsRbr3WjVxqa4eG
+c/l8+4QHAe/hDq8QacRX1aBdD4/qWDD3PyUsC9VGC+fthMtRqbRAJ/2djjloYLb6esoU5s6fiOr1X9YU1C7pslXH6BNBLw95o973zZSmquldtrqQHiy1T81Q
+jrVwkAal833VEM+0LJcMm+slt8UjpXUnuP10RTyqQErzVCOulsHSzlY+1lq8dHu4tDFVku6sXq1MzOP76iLqjgyRJialSP0Mdyk7fPh8Q0Tz29kSUjyS0m8t
+UJ5r5vNNEq3qM6S4qDbp/L3JyvW/czZLzB37XBlWriIpF9UrlVV87HzRPnCZMvT8aGXBgE/KoluD9MyYIWL1uJl6gBH/minr0w8zleklsGcPfRcWlWMVv75c
+iSrC/eHMARuh0+SFbLZyheG5ZBRu80TenpMK94QtTtPnsXKnvglzg3wh874mCenviP7uvkE5NpLbZrMwHNkQMcgcTWrPUmqac7ZH0PLsRsaklcLkBj+lUoOr
+flTAo65J0UP04Z38+JqSXL4VROhIOiTphc2BFR/PBQ0qyehyK4NL0yXNFQi5PzGE8F20gQX4BbQIWwLNpA3xSajTxx1qrlnMemqKcXOGSgf2fIP+ZcPlp/fy
+VWzEP56Nlvad7R3opbpOWbOJb5CPiIOaaw6cTZJ2SKeVe7oMGClqCxvgyKaDUlRljnJGKF85XnQfdQhGhKyUuqNcZdg0ztLF8P268NvSXLg25qaywDcz1NCS
+bccEwx5sd3XBCJUfu9v85d/dNUxgB85A8fCBJk4ddUMa1qGOpi4Z1deIB5Fyhbd3HYqqy5C+BGmjgtUz2fyDBYOYAJTWsEo588xqGNgzrStWObZPgiYOzUEJ
+il3y1AKu70lBxfdI0IJ1r4PGbvUO6uzkTEvMy2yoWSL/XWlpU1gz5A1jLEJ/mX+jRlk8XMqJPFwzZ7dM25Cptc3EmKnrBq6r/lA3+OsPdR+YRHH/CHbSWYVu
+9ngMzU550OuhfURTbvIkUxPQLotVOOSpoiapUzKuD6aZ5g4YgOeKsj7v5eqNu0jupQhquf8TSxc6QoNyj1z/cC35MzWCqqY/Y8xauOUhh5XXzpFFJ8NpmLKF
+sYFCaa4nC8D7icVLOd3Qpot5EPedMhLFnakiT/r70l3JpowlCBOiFcjKvZaM/epJ9baZMJYl1M55BU/P/URudbhRNbkm5ptF7q+tybC2pE3hvWjf4a2Ih4vC
+979Ix671pC/6ONAXA18iHi5eXzMlqZaWdKSyJz3X0YH4Md2Xsoqoj/pKBmlY0vJKQ8zT/JJuu8hydIEM9TalPnftMd/8mf47SOuDg+TMFVPqmODCWK0wtWoZ
+aXDbSG7mW1FtXQ/G6oVbpwqUc+E4YlXmSultP8YeCHDqShjdBxI/tf405aU3Y08EN8FTPvZ+Iqm086a9PdwYaxHWvNGWT1jkTWr7e9J9gbxfh2B+Swc+7hwm
+nY7sQ49NwoypiU1GG6DK8s9wUrkFHREwBHNH+Di+Bq457INOzjKk7+YNxTwa5dqcg9cM3FFphz4N3TeMMRPx5cFXMLXzG7yTYkqHy8MZMxMH73BBHxfdge/m
+2tDXxSJjlqJ5ziIEQ6rgtXd9aUibJ2NWouO0Wch5oQztmOFFX910xTy6qX0PR41ffJBhpze9cpnvi61oZFwCfRq2oyGpPvTyETvMS5hjmc7Q6re96HGKH22c
+ZcOYo9iyHclvfilD7nvl9MRuS8zLmny1HlL5djv04Ptw6jhTnzF3UT9OLlVO3Ad15kfTg9u4zf1Ee5me9LiyCN4PiaGqi7thXtaE/LYBbn/YEx2Wj6JaJ3m/
+eNH4SAkMfWaNnFyj6KTl3TF36OezVSTn7uthn+AJ1KwRYO407W7zpQ8Dx8DvRRNpVMBXY6jLHOC6pR0rcO1U2iyTmCxXie/BpZ3sZpdMsfxR+MZaebBWx5BH
+jrx1oKsVq/rIivfpGPHI0ZbRudbOzP9cQeH//E9tq3UVcAc6Pc9BN600SXxqTO88jmA+naU4XLQX7gjH0qDDhpTqjmTsgOJjkRX8dG+tjQ5Ik11XTJpiDn0M
+tKXdtbZ0XFloV269f7AU/vPthjRnjBMds07RVUH1eqiD5B8cSePKPnS8lj9jJoL8kw+qXGBHLPe60ShLL8Y8hOo7eSjtkyTlfPajhUpHxqKEkA+nUcx8EFjO
+6uXL13UYWyyUr2lBTnEPg3y7BdMDgW2sNl0pZEfJ8GSXZuWSxZhmbfmTcOczfgNwz1k7JZ2LwXTK0XrCc8TJxNfo3kVtAo8ItOpuE+GVllhEUE38T+R0vkib
+XFsZOyAkmg1G3VoJUSuC9E4Pja68MW0PQCFvLxLb3EAaM1qb8rpbpa4a/l19mgSdDaT59gaMnRE+p2bA5rL1xOQQoj0HWFDukHuOpMD+kQlSVlYILVlhz1iT
+YKKeyvbvknzPnUH01Hg7xp4LVW3L4Iyjs2DRiSG0N+nBmEwUx9SyqtgTulrG0JPlGl0R996aB1C0M4fvd8VQ6qJOubPMyFBH0Ztfykc3DaZnv/Gx9uKkt2po
+fPUe+Yu4gdRI4mv0Fn8prYZ1LnlK+6BwWgB4v36i9T/Z8M33x8rH3yNpa5M+t4cYZHEQJm7fEXR8TDQd4avFWID413UrtHVQBfxkOIa2EFXGIsT1yRKqG1yJ
+vmkPpFM0b7H9ixEfpjxEpZ13UVKjNy3xJIzFiQcCnqFX094ht6suNDlcydhsMbVHA+q+UB33Om9DlYiPzRQr7lai6ve6ePJrffqsVq0rm1SEbkZVcXr42nRd
++lOIfV92qJu7zbPP4A7Qvc2eH3L/xHiHCH5x1Kx24G2DZAdH3vbQmufI263zH3W1DbS9nAaDAFY7Tf3DBK+YPRRvWqhBml33Szxq2C/SxTEXI3BIv0jiuNyr
+BoDx4s831HHRMX+sU3KZZNVMOOQE+fLabU56Kqyq0ZX1ymei1Zt76Sl9I59vqjJw3djIP4N9G2u6NqCKte0sBZivxr63uan4APLB6hk+mJ+Bw/b62AQ2oAGn
+nxGFO09CGqLvoE1IVn8ZPT3ymdRl+nUFH1fLZqk54TzcXmdLf0kbiPmdarXHNBIWPk2+cbEtTWrkQXmC+HutA414e508nF1Dciy1Md/PA3a6pIdFgJQ8WJvG
+FIzqCjTFfiHk2FEPyclFj6rejBZdme5ZttliEtMROLWFvlfTYVt0Su1HnDDo0za0ivXItto6zAAslWUpVr7YKnXmj8aKzd9RdkEcs9suRWqtjMz5Ho/DjB+i
+EburIY8H31/OJccL/LHV8tWoTWGOeYI+1SuHmFzRxzReF6mKgxgzEI6cySZnDung9DaA9PXDeIAU+rWaEv1jquhyxkRS+XwBYyXC7k8XpSs2S5VFevvJKq9k
+zO/I6qurpOcdu6SJPk3E1Xoa5r4aHXpV2ttSI6nP6iSZn8d3Jc+NqV+lEvffJHhDnQ7qPgbzum9KqkCWIFWp5roJlcUP6UqouzsKiNfcvjDsvQP9mjeAsQvC
+vdWNxKo+Asla+9LsszxBXxWOuWjT1NqLqE9LTxo58Crifv7zAXPauNIUI81OYvM4m7EGIcPKjI6r749nGZwj+aoYcbv/LdOnt4xEnDdlHXk9wYKxRwIs06Cz
+WyJw4qyp5G1/I8STcWJFE3nxJg5H6JZIHvWeiCfjE3NzyKoVs/A5i+4ocfYKxJOxjUqTfODHKJyTIKFeo28hHiMOOcWiG3aeGGp9RP9Yf2FMXzyxei8am2uC
+05dq4r6+quw9jMWYmAvILE8Djx1uiA3wd9bPVFyxqh6FfVTFT8otcOPO54yZi/Y2V1HNGwOsZWCPdy+vRjzmjGvYi2pCXXHTFHvcaT0Z8QT9Zs8MlK06CK+0
+NsNniyrZOegpHrezgnrhU7Dn5L/RPtkRiSfjtPvxkur6WXiR5xH0R4A9O0NO4hHvy9Kmp0n46v1fkSzMnzE3cVlDGJl8dQGuUqqhtWqe2iN1QajK8W6nJcMA
+iU2kECNPVJCBvnPwkufhZJvNAMZCxcvHK8i+p4lYtdsC8purLWNDRc1HJeTj8zm40DCWJFRnMhYlJm0bSWzbfsJTsp5Img+/SNzfq5WXpMj4NPxL2j7lpf6O
+hN+BRo+4oYwtTMfPzU4GbdVxZmyaqJ2RhmKfLMRhOeNhifd7NnamaHn+OPLUnoMfjsyBuj1OSjzISavOoyj/RGxjnwPrpu5hLFkc8PA42j10Dm4rGQ0LRhxi
+bLFov98coeA0vNJGVxlX2cFYmrh80SdY0ZaGjQwzlLaNMrZuhjhp2jD07chivN3HSq5ZBxjLEtNdx6CxvouxFxoq36rLWFa2uCnQFkXfScV3H1TWyKdztkyc
+l/wNjnuXhl0yFynrpoNtCgPm3+8ibXhEczMa9Y35f6uXUYyPqg7oBYL/Vyf4RY6fwOJBVvCj6N0k42sHUbPypm+la8zep4I/FhWThpPdWeXA8vYwfi6AYuKo
+FPLY15y6fwukmZ8znzEPDJaVKt7N/Q0V/HKZLLrrSy9lfeGpVvHu4lN0t24Mkc5a0cKyniylnFJknFPHH6pfSXH+3aiP5MLYdcWlUDNctWmt9HP6C5KicGWs
+WfFgQW88Pna/9MntJvmzl31XCXLWZgC2OGxALs6pIz1nGzKmJgSbh+GTM5aS08nbyCJ9nuJ1hKdHR+I+a9cTdZ+5xPkgLwUMBL/Fo7BX0CaSvnEU2di9kf/s
+JZS1RONxJypJRU6SFPWUs6HCHBCInyzfTuyD7iKH2c2MTRBWVPbF6/03kvXJmjgK8HJjseDTYYW3PMskvf90xfONqhnLE+KzzfAx50gyBgfiNynFjK0V5rv1
+wC+OhJGFhUG4d0QG4feEVWec8LSRCSRmjSfWCp9N+M8K7nt88T97ComjYQ/scjuJsXNCxrmReN/j60S2cRfa6zyH8JATPDMGr25vJ+0V2ujWMIHwWr+iXwz2
+fiCjD8ZNh3cTLBlTF/cfHoqte5vSrw0mxCNTPYjX4RsM/XDtLFtq8c8qIo7yY+Z0ZqfVGo+/4kB/67eDPI2tYsxXlK/4jNI87WhIwmaikqjBQskwMfrnlWhi
+kx5tTQwj6jMFxiaL2RdkSKcQ0MUZb6XNjTGMzRD7GpfBqHPfyS3TfVLTbR6e08R+7f2gRbUWnX3FTLp9MLorTcWsDoQTV2jRldYOUv2J6Mk8TRUGZE9extJT
+b1D47633OTaa6gAEFX7tPsgukipAxhug41gxOMjT1+tiYM/ALiYPsiM9+G0xiNNgpen7YqCiCcDxD8VgrjYA/p+KwWlWcZd+KQaG+mx8ZzH4y4jtJygBI41Z
+WaNSAk4z2cCkpwlry0rAz0weZ/IGkxaqJUBhysYzWcRkB5P27Jpe2q0EVDDp0r0EsAs72MVkHJPdNdk4JvOYtLdi78FkEZMJWiXgLyYvMFnB7sel2iXgoA1b
+R4eNs2PnSp9JJzbOmPVzZuuasnF9mF4WbB539r0Nm7c/ex9bpo8PG+fIZACbz6UEqDDblboxKTI9vBgfxPT0Ze8RxvYlIHcaUwfkqDj/9/zv+d/z/+3Jfyz9
+PySbRSc=
 '@
 # 加了新字的菜单文字贴图（在 aikika 汉化版的 text.qtx 上补字，zlib 压缩）
 $TexOld = 'ac45fc49c5b3153abec0cd05bc42901d'; $Tex = @'
@@ -293,13 +355,16 @@ $q += 8 + [BitConverter]::ToInt32($h, $q + 4)
 $data = $rbb + [long][Math]::Ceiling($q / 2048) * 2048
 $texPos = $data + [BitConverter]::ToUInt32($h, $p + 10 + 8 * 45)
 $texLen = [int]([BitConverter]::ToUInt32($h, $p + 14 + 8 * 45) -band 0x7FFFFFFF)
-$zs = New-Object IO.MemoryStream (,(Get-Bytes $texPos $texLen))
-[void]$zs.Seek(2, 'Begin')
-$ms = New-Object IO.MemoryStream
+function Expand([byte[]]$b) {
+    $zs = New-Object IO.MemoryStream (,$b)
+    [void]$zs.Seek(2, 'Begin')
+    $ms = New-Object IO.MemoryStream
+    (New-Object IO.Compression.DeflateStream ($zs, [IO.Compression.CompressionMode]::Decompress)).CopyTo($ms)
+    return ,$ms.ToArray()
+}
 $isZh = $false
 try {
-    (New-Object IO.Compression.DeflateStream ($zs, [IO.Compression.CompressionMode]::Decompress)).CopyTo($ms)
-    $isZh = (Md5 $ms.ToArray()) -eq $TexOld
+    $isZh = (Md5 (Expand (Get-Bytes $texPos $texLen))) -eq $TexOld
 } catch { }
 
 # 全部核对完才开始写
@@ -319,7 +384,27 @@ function Add-Block([int]$addr, [string]$old, [string]$b64) {
     [void]$writes.Add(@($pos, $b))
 }
 Add-Words $Common
-Add-Block $StubAddr $StubOld $Stub
+
+# RES.RBB 第 1372 项 = en00_m127（未压缩，长度不变）
+$motPos = $data + [BitConverter]::ToUInt32($h, $p + 10 + 8 * 1372)
+$motLen = [int]([BitConverter]::ToUInt32($h, $p + 14 + 8 * 1372) -band 0x7FFFFFFF)
+if ($motLen -ne 26016) { Die 'en00_m127 的大小不对，版本不同。' }
+$src = Get-Bytes $motPos $motLen
+if ((Md5 $src) -ne $MotOld) { Die 'en00_m127 的内容不对，可能已经打过补丁，或者版本不同。' }
+$d = Expand ([Convert]::FromBase64String($Mot))
+$new = New-Object byte[] $motLen
+$i = 0; $o = 0
+while ($i -lt $d.Length) {
+    $from = [int][BitConverter]::ToUInt16($d, $i)
+    $n = [int][BitConverter]::ToUInt16($d, $i + 2)
+    $k = [int][BitConverter]::ToUInt16($d, $i + 4)
+    [Array]::Copy($src, $from, $new, $o, $n)
+    [Array]::Copy($d, $i + 6, $new, $o + $n, $k)
+    $i += 6 + $k; $o += $n + $k
+}
+if ((Md5 $new) -ne $MotNew) { Die 'en00_m127 生成失败。' }
+[void]$writes.Add(@($motPos, $new))
+
 if ($isZh) {
     Write-Host '识别为：aikika 汉化版（会加入菜单选项）'
     Add-Words $ZhOnly

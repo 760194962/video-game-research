@@ -1,4 +1,4 @@
-"""Assembles the menu / stick code embedded in RedNinja_Patch.ps1 (pip install keystone-engine).
+"""Assembles the menu / stick code embedded in RedNinja_Patch.ps1 and the stub used by the pnach files (pip install keystone-engine).
 
 Run it to check that the source below still matches the embedded bytes.
 RECT cursor, MUL speed table, LAB/OFF/ON/LVL draw lists (u0, v0, u1, x, y),
@@ -77,7 +77,7 @@ out+=asm('''lui $at,0x7000; lw $at,0x3ff8($at); lbu $at,0xd35($at); beqz $at,1f;
 blob=asm('jr $ra; nop; nop; nop',BASE)+data+out
 assert DATA==BASE+16 and BASE+len(blob)<=LIM,(hex(len(blob)))
 
-# 0x23FF94 (end of the dismemberment animation lookup) jumps here:
+# pnach only. 0x23FF94 (end of the dismemberment animation lookup) jumps here:
 # replace 127, whose motion the Japanese version altered, by 117 or 118 (types 4 and 5: 117 only)
 STUB = 0x367180
 stub = asm('''addiu $at,$zero,127; bne $v0,$at,9f; nop
@@ -91,7 +91,10 @@ lbu $v1,0x12a($a3); addiu $v1,$v1,-4; sltiu $v1,$v1,2; beqz $v1,1f; nop; move $v
 
 if __name__ == '__main__':
     import base64, pathlib
-    ps1 = (pathlib.Path(__file__).parent.parent / 'RedNinja_Patch.ps1').read_text('utf-8-sig')
-    flat = ''.join(ps1.split())
-    for name, code in (('menu', blob), ('stub', stub)):
-        print(name, 'match' if base64.b64encode(code).decode() in flat else 'DIFFERENT')
+    top = pathlib.Path(__file__).parent.parent
+    flat = ''.join((top / 'RedNinja_Patch.ps1').read_text('utf-8-sig').split())
+    print('menu', 'match' if base64.b64encode(blob).decode() in flat else 'DIFFERENT')
+    words = struct.unpack('<%dI' % (len(stub) // 4), stub)
+    for f in sorted((top / 'pnach').glob('SLPM*')):
+        ok = all('%08X,extended,%08X' % (0x20000000 | STUB + 4 * i, w) in f.read_text() for i, w in enumerate(words))
+        print('stub', f.name, 'match' if ok else 'DIFFERENT')
